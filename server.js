@@ -15,17 +15,35 @@ const SALAS = {
     centro: [448, 900],
     spawn: [448, 800]
   },
+  vila2: {
+    poligono: [[30, 690], [866, 690], [866, 1000], [30, 1000]],
+    centro: [448, 850],
+    spawn: [448, 850]
+  },
   rosa: {
     poligono: [[300, 238], [595, 238], [725, 238], [725, 353], [880, 353], [880, 613], [440, 798], [140, 633], [150, 443], [170, 398]],
     centro: [480, 520],
     spawn: [655, 300]
+  },
+  onca: {
+    poligono: [[40, 337], [750, 337], [750, 527], [40, 527]],
+    centro: [400, 430],
+    spawn: [448, 450]
   }
 };
 
 // Portas: ponto onde o jogador chega e para onde ele vai
 const PORTAS = {
-  vila: { rosa: { ponto: [195, 715], destino: { sala: 'rosa', x: 655, y: 300 } } },
-  rosa: { sair: { ponto: [655, 258], destino: { sala: 'vila', x: 195, y: 725 } } }
+  vila: {
+    rosa: { ponto: [195, 715], destino: { sala: 'rosa', x: 655, y: 300 } },
+    onca: { ponto: [460, 705], destino: { sala: 'onca', x: 448, y: 450 } },
+    direita: { ponto: [845, 900], destino: { sala: 'vila2', x: 70, y: 900 } }
+  },
+  vila2: {
+    esquerda: { ponto: [45, 900], destino: { sala: 'vila', x: 820, y: 900 } }
+  },
+  rosa: { sair: { ponto: [655, 258], destino: { sala: 'vila', x: 195, y: 725 } } },
+  onca: { sair: { ponto: [448, 520], destino: { sala: 'vila', x: 460, y: 715 } } }
 };
 
 function dentro(x, y, poly) {
