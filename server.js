@@ -52,7 +52,6 @@ const PORTAS = {
   rosa: { sair: { ponto: [655, 258], destino: { sala: 'vila', x: 195, y: 725 } } },
   onca: { sair: { ponto: [735, 440], destino: { sala: 'vila', x: 460, y: 715 } } }
 };
-
 PORTAS.vila2.pesca = { ponto: [470, 695], destino: { sala: 'pesca', x: 240, y: 600 } };
 PORTAS.pesca = { sair: { ponto: [240, 655], destino: { sala: 'vila2', x: 470, y: 720 } } };
 
@@ -100,6 +99,37 @@ function trocarSala(j, destino) {
   s.emit('trocouSala', { sala: j.sala, jogadores: daSala(j.sala) });
 }
 
+// ---------- Salas de sinuca (multiplayer) ----------
+// salasSinuca[codigo] = { dono, convidado, vez }
+const salasSinuca = {};
+
+function novoCodigo() {
+  const letras = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  let c;
+  do {
+    c = '';
+    for (let i = 0; i < 4; i++) c += letras[Math.floor(Math.random() * letras.length)];
+  } while (salasSinuca[c]);
+  return c;
+}
+
+function sairDaSinuca(socket) {
+  const cod = socket.sinucaSala;
+  if (!cod) return;
+  const s = salasSinuca[cod];
+  socket.sinucaSala = null;
+  socket.leave('sinuca-' + cod);
+  if (!s) return;
+  socket.to('sinuca-' + cod).emit('sinuca:adversarioSaiu');
+  delete salasSinuca[cod];
+  // quem ficou também sai da sala
+  const sockets = io.sockets.sockets;
+  [s.dono, s.convidado].forEach((id) => {
+    const o = sockets.get(id);
+    if (o && o.id !== socket.id) { o.sinucaSala = null; o.leave('sinuca-' + cod); }
+  });
+}
+
 io.on('connection', (socket) => {
   const j = {
     id: socket.id,
@@ -135,7 +165,43 @@ io.on('connection', (socket) => {
     }
   });
 
+  // Criar sala de sinuca: quem cria joga primeiro
+  socket.on('sinuca:criar', () => {
+    sairDaSinuca(socket);
+    const cod = novoCodigo();
+    salasSinuca[cod] = { dono: socket.id, convidado: null };
+    socket.sinucaSala = cod;
+    socket.join('sinuca-' + cod);
+    socket.emit('sinuca:criada', { codigo: cod });
+  });
+
+  // Entrar numa sala de sinuca com o código
+  socket.on('sinuca:entrar', (codigo) => {
+    const cod = String(codigo || '').toUpperCase().trim().slice(0, 4);
+    const s = salasSinuca[cod];
+    if (!s) { socket.emit('sinuca:erro', 'Não achei essa sala. Confira o código.'); return; }
+    if (s.convidado) { socket.emit('sinuca:erro', 'Essa sala já está cheia.'); return; }
+    sairDaSinuca(socket);
+    s.convidado = socket.id;
+    socket.sinucaSala = cod;
+    socket.join('sinuca-' + cod);
+    const dono = jogadores[s.dono];
+    io.to(s.dono).emit('sinuca:comecou', { voce: 0, adversario: j.nome });
+    socket.emit('sinuca:comecou', { voce: 1, adversario: dono ? dono.nome : 'Amigo' });
+  });
+
+  // Mensagens da partida: o servidor só repassa para o outro jogador
+  ['sinuca:tacada', 'sinuca:estado'].forEach((evento) => {
+    socket.on(evento, (dados) => {
+      if (!socket.sinucaSala) return;
+      socket.to('sinuca-' + socket.sinucaSala).emit(evento, dados);
+    });
+  });
+
+  socket.on('sinuca:sair', () => sairDaSinuca(socket));
+
   socket.on('disconnect', () => {
+    sairDaSinuca(socket);
     delete jogadores[socket.id];
     io.to(j.sala).emit('jogadorSaiu', socket.id);
   });
