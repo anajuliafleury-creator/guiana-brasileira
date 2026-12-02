@@ -39,6 +39,20 @@ SALAS.pesca = {
   spawn: [240, 600]
 };
 
+// Interior da cabana de pesca (imagem recortada: 793 x 633)
+SALAS.cabana = {
+  poligono: [[230, 326], [595, 323], [635, 391], [540, 431], [540, 626], [95, 626]],
+  centro: [345, 481],
+  spawn: [555, 360]
+};
+
+// Segundo andar da cabana (imagem inteira: 848 x 1264)
+SALAS.sotao = {
+  poligono: [[330, 450], [770, 432], [840, 500], [840, 1240], [20, 1240], [20, 820], [150, 745], [260, 640], [300, 480]],
+  centro: [430, 800],
+  spawn: [435, 560]
+};
+
 // Portas: ponto onde o jogador chega e para onde ele vai
 const PORTAS = {
   vila: {
@@ -54,6 +68,10 @@ const PORTAS = {
 };
 PORTAS.vila2.pesca = { ponto: [470, 695], destino: { sala: 'pesca', x: 240, y: 600 } };
 PORTAS.pesca = { sair: { ponto: [240, 655], destino: { sala: 'vila2', x: 470, y: 720 } } };
+PORTAS.pesca.cabana = { ponto: [480, 535], destino: { sala: 'cabana', x: 555, y: 360 } };
+PORTAS.cabana = { sair: { ponto: [555, 340], destino: { sala: 'pesca', x: 480, y: 545 } } };
+PORTAS.cabana.sotao = { ponto: [420, 352], destino: { sala: 'sotao', x: 435, y: 560 } };
+PORTAS.sotao = { sair: { ponto: [435, 520], destino: { sala: 'cabana', x: 420, y: 380 } } };
 
 function dentro(x, y, poly) {
   let d = false;
