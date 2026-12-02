@@ -14,14 +14,31 @@
   canvas#tela { display: block; margin: 0 auto; cursor: pointer; max-width: 100vw; max-height: calc(100vh - 56px); }
   #janela { display: none; position: fixed; inset: 0; background: rgba(10,20,30,0.94); z-index: 10; overflow: auto; padding: 12px; box-sizing: border-box; }
   #janela button { cursor: pointer; }
+  #boasvindas { position: fixed; inset: 0; z-index: 100; background: #009c3b; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
+  .bv-caixa { width: 100%; max-width: 360px; text-align: center; }
+  .bv-titulo { font-size: 30px; font-weight: 900; color: #ffdf00; text-shadow: 0 3px 0 #002776; margin-bottom: 24px; line-height: 1.15; }
+  .bv-rotulo { display: block; margin: 14px 0 6px; font-weight: bold; color: #fff; }
+  #boasvindas input[type=text] { width: 100%; box-sizing: border-box; padding: 14px; font-size: 18px; border: 0; border-radius: 10px; text-align: center; }
+  #boasvindas input[type=color] { width: 80px; height: 48px; border: 3px solid #fff; border-radius: 10px; padding: 0; background: none; cursor: pointer; }
+  #boasvindas button { margin-top: 26px; width: 100%; padding: 16px; font-size: 20px; font-weight: 900; color: #002776; background: #ffdf00; border: 0; border-radius: 12px; cursor: pointer; box-shadow: 0 4px 0 #b39b00; }
 </style>
 </head>
 <body>
 <div id="topo">
-  Nome: <input type="text" id="nome" maxlength="14" placeholder="Seu nome">
-  Cor: <input type="color" id="cor" value="#e74c3c">
-  <button id="ok">Entrar na vila</button>
+  <!-- o nome e a cor ficam na tela de boas-vindas -->
+  <!-- -->
+  <!-- -->
   <span id="dica">Clique no chão, numa loja, numa máquina ou na seta.</span>
+</div>
+<div id="boasvindas">
+  <div class="bv-caixa">
+    <div class="bv-titulo">BEM-VINDO À<br>GUIANA BRASILEIRA</div>
+    <label class="bv-rotulo">Seu nome</label>
+    <input type="text" id="nome" maxlength="14" placeholder="Digite seu nome">
+    <label class="bv-rotulo">Cor do seu personagem</label>
+    <input type="color" id="cor" value="#e74c3c">
+    <button id="ok">Entrar no jogo</button>
+  </div>
 </div>
 <canvas id="tela" width="896" height="1200"></canvas>
 
@@ -50,6 +67,8 @@ const SALAS = {
   onca: { img: 'image_b13bcd14.jpg', l: 896, a: 657, corte: [0, 343, 896, 657] }
 };
 SALAS.pesca = { img: 'file_00000000e0e881f4898b3f254a435510.png', l: 900, a: 720, corte: null, rotulo: ['↓', 240, 700] };
+SALAS.cabana = { img: 'Interna.CABANA.jpeg', l: 793, a: 633, corte: [55, 109, 793, 633] };
+SALAS.sotao = { img: 'Segundame.CABANA.jpeg', l: 848, a: 1264, corte: null };
 const fundos = {};
 for (const k in SALAS) { fundos[k] = new Image(); fundos[k].src = SALAS[k].img; }
 
@@ -79,7 +98,9 @@ const ALVOS = {
 
 // Caminho do meio da segunda vila leva ao lago; a faixa de baixo do lago volta
 ALVOS.vila2.unshift({ porta: 'pesca', x: 340, y: 290, l: 260, a: 310 });
-ALVOS.pesca = [{ porta: 'sair', x: 0, y: 665, l: 500, a: 55 }];
+ALVOS.pesca = [{ porta: 'cabana', x: 490, y: 290, l: 80, a: 100 }, { porta: 'sair', x: 0, y: 665, l: 500, a: 55 }];
+ALVOS.cabana = [{ porta: 'sotao', x: 385, y: 145, l: 75, a: 180 }, { porta: 'sair', x: 525, y: 203, l: 68, a: 110 }];
+ALVOS.sotao = [{ porta: 'sair', x: 370, y: 395, l: 130, a: 95 }];
 
 let sala = 'vila';
 let meuId = null;
@@ -131,8 +152,12 @@ function entrar() {
     cor: document.getElementById('cor').value
   });
 }
-document.getElementById('ok').onclick = entrar;
-document.getElementById('nome').onkeydown = (e) => { if (e.key === 'Enter') entrar(); };
+document.getElementById('ok').onclick = () => {
+  if (!document.getElementById('nome').value.trim()) document.getElementById('nome').value = 'Visitante';
+  entrar();
+  document.getElementById('boasvindas').style.display = 'none';
+};
+document.getElementById('nome').onkeydown = (e) => { if (e.key === 'Enter') document.getElementById('ok').onclick(); };
 
 // Clique (ou toque) para andar
 tela.addEventListener('click', (e) => {
@@ -180,6 +205,121 @@ function desenharJogador(j) {
   ctx.fillText(j.nome, j.x, j.y - 58);
 }
 
+// Profundidade: quanto mais para a frente (embaixo) na cena, um pouco maior o personagem
+const PROF = { vila: [690, 1150], vila2: [690, 1000], rosa: [240, 800], onca: [337, 527], pesca: [310, 660], cabana: [320, 626], sotao: [440, 1240] };
+function escalaProf(y) {
+  const p = PROF[sala] || [0, 1];
+  const t = Math.max(0, Math.min(1, (y - p[0]) / (p[1] - p[0])));
+  return 1.15 + t * 0.35;
+}
+// Escurece (k negativo) ou clareia (k positivo) uma cor #rrggbb
+function sombrear(cor, k) {
+  const n = parseInt(String(cor).slice(1), 16) || 0;
+  const f = (v) => Math.max(0, Math.min(255, Math.round(v + 255 * k)));
+  return 'rgb(' + f(n >> 16) + ',' + f((n >> 8) & 255) + ',' + f(n & 255) + ')';
+}
+
+function desenharPersonagem(j) {
+  const agora = Date.now();
+  const mexe = j.ox !== undefined && Math.hypot(j.x - j.ox, j.y - j.oy) > 0.3;
+  j.ox = j.x; j.oy = j.y;
+  const passo = mexe ? Math.sin(agora / 90) : 0;
+  const bob = mexe ? Math.abs(Math.sin(agora / 90)) * 1.5 : 0;
+  const s = escalaProf(j.y);
+  const cor = j.cor || '#e74c3c';
+  const escuro = sombrear(cor, -0.18);
+  ctx.save();
+  ctx.translate(j.x, j.y + 33);
+  ctx.scale(s, s);
+  // sombra no chão
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  ctx.beginPath(); ctx.ellipse(0, 0, 13, 4, 0, 0, Math.PI * 2); ctx.fill();
+  // pernas e botas (balançam ao andar)
+  [-1, 1].forEach((lado) => {
+    const mov = passo * lado * 3;
+    ctx.fillStyle = '#34495e';
+    ctx.fillRect(lado * 4 - 3 + mov * 0.4, -16, 6, 13);
+    ctx.fillStyle = '#5a3a22';
+    ctx.fillRect(lado * 4 - 4 + mov, -4, 8, 4);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(lado * 4 - 4 + mov, -1.2, 8, 1.4);
+  });
+  ctx.translate(0, -bob);
+  // braços com luvas
+  [-1, 1].forEach((lado) => {
+    ctx.save();
+    ctx.translate(lado * 12, -32);
+    ctx.rotate(lado * 0.15 - passo * lado * 0.5);
+    ctx.fillStyle = escuro;
+    ctx.fillRect(-3, 0, 6, 15);
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(0, 16, 3.6, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  });
+  // casaco
+  ctx.fillStyle = cor;
+  ctx.beginPath();
+  ctx.moveTo(-11, -33); ctx.quadraticCurveTo(-13, -22, -12, -13); ctx.lineTo(12, -13); ctx.quadraticCurveTo(13, -22, 11, -33);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.18)';
+  ctx.fillRect(-9, -31, 4, 16);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(-12, -15, 24, 3);
+  ctx.fillStyle = escuro;
+  ctx.fillRect(-0.7, -32, 1.4, 17);
+  ctx.fillRect(-11, -23, 22, 2);
+  ctx.fillStyle = '#ffd34d';
+  ctx.fillRect(-2, -24, 4, 4);
+  // cachecol
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.ellipse(0, -33, 11, 4, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,0.08)';
+  ctx.fillRect(-9, -34, 2, 4); ctx.fillRect(-3, -34, 2, 4); ctx.fillRect(3, -34, 2, 4);
+  // cabeça e orelhas
+  ctx.fillStyle = '#ffd7b0';
+  ctx.beginPath(); ctx.arc(0, -44, 10.5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(-10.5, -43, 2.2, 0, Math.PI * 2); ctx.arc(10.5, -43, 2.2, 0, Math.PI * 2); ctx.fill();
+  // cabelo: franja e laterais
+  ctx.fillStyle = '#5b3a29';
+  ctx.beginPath(); ctx.ellipse(-10, -44, 2.5, 5, 0, 0, Math.PI * 2); ctx.ellipse(10, -44, 2.5, 5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-10.5, -47); ctx.quadraticCurveTo(-2, -41, 0, -46); ctx.quadraticCurveTo(2, -41, 10.5, -47); ctx.closePath(); ctx.fill();
+  // rosto: olhos, bochechas, nariz e sorriso
+  [-4, 4].forEach((ex) => {
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.ellipse(ex, -43, 2.6, 3, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#2b1d14';
+    ctx.beginPath(); ctx.arc(ex, -42.7, 1.7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(ex + 0.6, -43.6, 0.6, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.fillStyle = 'rgba(255,120,140,0.45)';
+  ctx.beginPath(); ctx.arc(-7, -39, 2.2, 0, Math.PI * 2); ctx.arc(7, -39, 2.2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#e8b48a';
+  ctx.beginPath(); ctx.arc(0, -40.2, 0.9, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#a8553a'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(0, -39.5, 3, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke();
+  // gorro com faixa e pompom
+  ctx.fillStyle = cor;
+  ctx.beginPath(); ctx.arc(0, -50, 11, Math.PI, 0); ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(-11.5, -53, 23, 6);
+  ctx.fillStyle = 'rgba(0,0,0,0.07)';
+  ctx.fillRect(-8, -53, 2, 6); ctx.fillRect(-2, -53, 2, 6); ctx.fillRect(4, -53, 2, 6);
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.arc(0, -62, 4, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,0.1)';
+  ctx.beginPath(); ctx.arc(1.2, -61, 2.4, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  // nome acima da cabeça
+  ctx.fillStyle = '#fff';
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 4;
+  ctx.font = 'bold 16px Arial';
+  ctx.textAlign = 'center';
+  ctx.strokeText(j.nome, j.x, j.y + 33 - 70 * s);
+  ctx.fillText(j.nome, j.x, j.y + 33 - 70 * s);
+}
+
 function desenhar() {
   const S = SALAS[sala];
   const f = fundos[sala];
@@ -202,7 +342,7 @@ function desenhar() {
   }
   Object.values(jogadores)
     .sort((a, b) => a.y - b.y)
-    .forEach(desenharJogador);
+    .forEach(desenharPersonagem);
   requestAnimationFrame(desenhar);
 }
 desenhar();
