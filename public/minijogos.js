@@ -280,6 +280,162 @@ window.JOGOS = {
     };
   },
 
+  loja(el) {
+    document.getElementById('jtitulo').textContent = 'Nossa Rosa';
+    const FORMAS = {
+      vestido: `<path d='M24 8 L36 8 L38 22 L48 52 L12 52 L22 22 Z' fill='{c}'/><rect x='24' y='8' width='12' height='4' fill='rgba(0,0,0,.15)'/>`,
+      vestidoBol: `<path d='M24 8 L36 8 L38 22 L48 52 L12 52 L22 22 Z' fill='{c}'/><circle cx='24' cy='34' r='3' fill='#fff'/><circle cx='36' cy='30' r='3' fill='#fff'/><circle cx='30' cy='44' r='3' fill='#fff'/><circle cx='20' cy='46' r='2.5' fill='#fff'/><circle cx='41' cy='46' r='2.5' fill='#fff'/>`,
+      camiseta: `<path d='M18 10 L26 8 Q30 14 34 8 L42 10 L52 22 L44 28 L40 24 L40 50 L20 50 L20 24 L16 28 L8 22 Z' fill='{c}'/>`,
+      calca: `<path d='M18 8 L42 8 L44 52 L33 52 L30 24 L27 52 L16 52 Z' fill='{c}'/><rect x='18' y='8' width='24' height='4' fill='rgba(0,0,0,.2)'/>`,
+      saia: `<path d='M20 12 L40 12 L50 48 L10 48 Z' fill='{c}'/><path d='M20 12 L40 12 L41 18 L19 18 Z' fill='rgba(0,0,0,.2)'/>`,
+      gorro: `<path d='M12 40 Q12 12 30 12 Q48 12 48 40 Z' fill='{c}'/><rect x='10' y='38' width='40' height='8' rx='3' fill='rgba(255,255,255,.55)'/><circle cx='30' cy='9' r='5' fill='#fff'/>`,
+      bone: `<path d='M12 36 Q14 16 32 16 Q46 16 48 36 Z' fill='{c}'/><path d='M40 36 L56 40 Q56 46 40 42 Z' fill='rgba(0,0,0,.3)'/>`,
+      chapeu: `<ellipse cx='30' cy='38' rx='26' ry='8' fill='{c}'/><path d='M16 38 Q16 14 30 14 Q44 14 44 38 Z' fill='{c}'/><rect x='16' y='31' width='28' height='5' fill='rgba(255,255,255,.65)'/>`,
+      coroa: `<path d='M10 42 L10 18 L20 30 L30 12 L40 30 L50 18 L50 42 Z' fill='{c}'/><circle cx='30' cy='14' r='3' fill='#e74c3c'/><circle cx='12' cy='20' r='2' fill='#e74c3c'/><circle cx='48' cy='20' r='2' fill='#e74c3c'/>`,
+      oculos: `<circle cx='19' cy='30' r='11' fill='{c}'/><circle cx='41' cy='30' r='11' fill='{c}'/><rect x='28' y='28' width='4' height='3' fill='{c}'/><circle cx='15' cy='26' r='3' fill='rgba(255,255,255,.35)'/><circle cx='37' cy='26' r='3' fill='rgba(255,255,255,.35)'/>`,
+      bolsa: `<path d='M20 26 Q20 8 30 8 Q40 8 40 26' fill='none' stroke='{c}' stroke-width='4'/><rect x='12' y='24' width='36' height='28' rx='5' fill='{c}'/><rect x='12' y='24' width='36' height='8' rx='4' fill='rgba(0,0,0,.18)'/>`,
+      lenco: `<path d='M10 18 Q30 36 50 18 L50 30 Q30 48 10 30 Z' fill='{c}'/><path d='M26 36 L21 54 L33 48 Z' fill='{c}'/>`,
+      colar: `<path d='M12 10 Q30 54 48 10' fill='none' stroke='#c9a23a' stroke-width='3'/><circle cx='30' cy='40' r='7' fill='{c}'/><circle cx='28' cy='38' r='2' fill='rgba(255,255,255,.6)'/>`,
+      tenis: `<path d='M8 40 L8 26 L22 24 L30 34 L50 36 Q55 40 52 45 L8 45 Z' fill='{c}'/><rect x='8' y='45' width='46' height='6' rx='3' fill='#fff' stroke='#ccc'/>`,
+      bota: `<path d='M16 8 L34 8 L34 34 L52 40 L52 50 L16 50 Z' fill='{c}'/><rect x='16' y='8' width='18' height='9' fill='rgba(255,255,255,.75)'/>`,
+      sandalia: `<path d='M8 44 L52 44 L50 50 L10 50 Z' fill='{c}'/><path d='M20 44 L30 28 L40 44' fill='none' stroke='{c}' stroke-width='4'/>`,
+      salto: `<path d='M8 22 L22 28 L48 44 L48 50 L38 50 L36 46 L16 34 L12 50 L8 50 Z' fill='{c}'/>`
+    };
+    const PAGINAS = [
+      { t: 'Vestidos', itens: [
+        { id: 'v1', n: 'Vestido rosa', p: 5, f: 'vestido', c: '#ff7eb6' },
+        { id: 'v2', n: 'Vestido azul', p: 5, f: 'vestido', c: '#5aa9f0' },
+        { id: 'v3', n: 'Vestido de bolinhas', p: 8, f: 'vestidoBol', c: '#e74c3c' },
+        { id: 'v4', n: 'Vestido de festa', p: 12, f: 'vestido', c: '#8e44ad' }
+      ] },
+      { t: 'Blusas e calças', itens: [
+        { id: 'b1', n: 'Camiseta', p: 3, f: 'camiseta', c: '#f1c40f' },
+        { id: 'b2', n: 'Moletom', p: 6, f: 'camiseta', c: '#27ae60' },
+        { id: 'b3', n: 'Calça jeans', p: 6, f: 'calca', c: '#2e6fb5' },
+        { id: 'b4', n: 'Saia xadrez', p: 4, f: 'saia', c: '#c0392b' }
+      ] },
+      { t: 'Chapéus e gorros', itens: [
+        { id: 'c1', n: 'Gorro de lã', p: 3, f: 'gorro', c: '#e74c3c' },
+        { id: 'c2', n: 'Boné', p: 3, f: 'bone', c: '#2e86de' },
+        { id: 'c3', n: 'Chapéu de sol', p: 5, f: 'chapeu', c: '#f5d76e' },
+        { id: 'c4', n: 'Coroa', p: 15, f: 'coroa', c: '#ffd700' }
+      ] },
+      { t: 'Acessórios', itens: [
+        { id: 'a1', n: 'Óculos de sol', p: 4, f: 'oculos', c: '#222' },
+        { id: 'a2', n: 'Bolsa', p: 6, f: 'bolsa', c: '#ff7eb6' },
+        { id: 'a3', n: 'Lenço', p: 3, f: 'lenco', c: '#e67e22' },
+        { id: 'a4', n: 'Colar', p: 8, f: 'colar', c: '#9b59b6' }
+      ] },
+      { t: 'Sapatos', itens: [
+        { id: 's1', n: 'Tênis', p: 5, f: 'tenis', c: '#ff5e7e' },
+        { id: 's2', n: 'Bota de neve', p: 6, f: 'bota', c: '#8d5b3a' },
+        { id: 's3', n: 'Sandália', p: 4, f: 'sandalia', c: '#f1c40f' },
+        { id: 's4', n: 'Sapato de salto', p: 7, f: 'salto', c: '#c2185b' }
+      ] }
+    ];
+
+    // Moedas ganhas na Corrida e na Pesca, menos o que já foi gasto aqui
+    const lerNum = (k) => Number(localStorage.getItem(k) || 0);
+    const saldo = () => lerNum('corridaMoedas') + lerNum('pescaMoedas') - lerNum('lojaGasto');
+    let comprados = [];
+    try { comprados = JSON.parse(localStorage.getItem('lojaItens') || '[]'); } catch (e) { comprados = []; }
+    let pag = 0, aviso = '';
+
+    const livro = document.createElement('div');
+    livro.style.cssText = 'max-width:380px;margin:0 auto;background:#c2185b;border-radius:14px;padding:10px;box-shadow:0 6px 18px rgba(0,0,0,.5)';
+    const moedasEl = document.createElement('div');
+    moedasEl.style.cssText = 'color:#fff;font-weight:bold;text-align:right;margin-bottom:8px;font-size:15px';
+    const folha = document.createElement('div');
+    folha.style.cssText = 'background:#fff8f0;color:#3b2a2a;border-radius:8px;padding:12px;min-height:400px;transition:opacity .15s, transform .15s';
+    const rodape = document.createElement('div');
+    rodape.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin-top:10px;color:#fff;font-weight:bold;font-size:14px';
+    function botao(texto, f) {
+      const b = document.createElement('button');
+      b.textContent = texto;
+      b.style.cssText = 'padding:9px 14px;border:0;border-radius:8px;font-weight:bold;cursor:pointer;background:#f1c40f';
+      b.onclick = f;
+      return b;
+    }
+
+    function comprar(it) {
+      if (comprados.includes(it.id) || saldo() < it.p) return;
+      localStorage.setItem('lojaGasto', lerNum('lojaGasto') + it.p);
+      comprados.push(it.id);
+      localStorage.setItem('lojaItens', JSON.stringify(comprados));
+      aviso = 'Você comprou: ' + it.n + '!';
+      desenhar();
+    }
+
+    function desenhar() {
+      const P = PAGINAS[pag];
+      moedasEl.textContent = 'Suas moedas: 🪙 ' + saldo();
+      folha.textContent = '';
+      const tit = document.createElement('div');
+      tit.textContent = P.t;
+      tit.style.cssText = 'font-size:22px;font-weight:bold;color:#c2185b;text-align:center;margin-bottom:10px;font-family:Georgia,serif';
+      const grade = document.createElement('div');
+      grade.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:10px';
+      P.itens.forEach((it) => {
+        const card = document.createElement('div');
+        card.style.cssText = 'background:#fff;border:2px solid #f3c6d9;border-radius:10px;padding:8px;text-align:center';
+        const ic = document.createElement('div');
+        ic.innerHTML = `<svg width='70' height='70' viewBox='0 0 60 60'>${FORMAS[it.f].split('{c}').join(it.c)}</svg>`;
+        const nome = document.createElement('div');
+        nome.textContent = it.n;
+        nome.style.cssText = 'font-size:14px;font-weight:bold;margin:4px 0 2px;min-height:34px';
+        const preco = document.createElement('div');
+        preco.textContent = '🪙 ' + it.p;
+        preco.style.cssText = 'font-size:14px;margin-bottom:6px';
+        const tem = comprados.includes(it.id);
+        const falta = it.p - saldo();
+        const b = document.createElement('button');
+        b.textContent = tem ? 'Comprado ✓' : falta > 0 ? 'Faltam ' + falta : 'Comprar';
+        b.disabled = tem || falta > 0;
+        b.style.cssText = 'padding:7px 12px;border:0;border-radius:8px;font-weight:bold;cursor:pointer;background:' + (tem ? '#7dff9a' : falta > 0 ? '#ddd' : '#f1c40f');
+        b.onclick = () => comprar(it);
+        card.append(ic, nome, preco, b);
+        grade.appendChild(card);
+      });
+      const msg = document.createElement('div');
+      msg.textContent = aviso || 'Ganhe moedas na Corrida e na Pesca!';
+      msg.style.cssText = 'margin-top:10px;text-align:center;font-size:13px;color:' + (aviso ? '#1e8a3c' : '#8a6d6d') + ';font-weight:bold';
+      folha.append(tit, grade, msg);
+      anterior.disabled = pag === 0;
+      proxima.disabled = pag === PAGINAS.length - 1;
+      anterior.style.opacity = pag === 0 ? '0.4' : '1';
+      proxima.style.opacity = pag === PAGINAS.length - 1 ? '0.4' : '1';
+      indicador.textContent = 'Página ' + (pag + 1) + ' de ' + PAGINAS.length;
+    }
+
+    // Virar a página com uma pequena animação
+    function virar(d) {
+      const nova = pag + d;
+      if (nova < 0 || nova >= PAGINAS.length) return;
+      folha.style.opacity = '0';
+      folha.style.transform = 'translateX(' + (d * -30) + 'px)';
+      setTimeout(() => {
+        pag = nova;
+        aviso = '';
+        desenhar();
+        folha.style.transition = 'none';
+        folha.style.transform = 'translateX(' + (d * 30) + 'px)';
+        requestAnimationFrame(() => {
+          folha.style.transition = 'opacity .15s, transform .15s';
+          folha.style.opacity = '1';
+          folha.style.transform = 'none';
+        });
+      }, 150);
+    }
+    const anterior = botao('◀ Anterior', () => virar(-1));
+    const proxima = botao('Próxima ▶', () => virar(1));
+    const indicador = document.createElement('div');
+    rodape.append(anterior, indicador, proxima);
+    livro.append(moedasEl, folha, rodape);
+    el.append(livro);
+    desenhar();
+    return () => {};
+  },
+
   pesca(el) {
     document.getElementById('jtitulo').textContent = 'Pesca';
     const L = 320, A = 440, AGUA = 64;
@@ -322,6 +478,7 @@ window.JOGOS = {
       fim = true;
       const bateu = pontos > recorde;
       if (bateu) { recorde = pontos; localStorage.setItem('pescaRecorde', recorde); }
+      telaFim(el, false, 'Acabaram seus 3 corações. ' + (bateu ? 'Novo recorde: ' + pontos + ' pontos!' : 'Você fez ' + pontos + ' pontos.'), () => c.onclick());
       telaFim(el, bateu, bateu ? 'Novo recorde: ' + pontos + ' pontos!' : 'Você fez ' + pontos + ' pontos', () => c.onclick());
     }
     function pegar(it) {
@@ -495,6 +652,8 @@ window.JOGOS = {
     let fichas = [], vez = 0, dado = 0, fase = 'rolar', fim = null;
     let vivo = true, timer = 0, emSala = false;
     let info, canvas, g, dadoEl, botao, avisoEl;
+    let raf = 0;
+    const vis = [[], []];
     const estilo = 'padding:12px 18px;margin:6px;font-size:16px;font-weight:bold;border:0;border-radius:8px;cursor:pointer;background:#f1c40f';
 
     // ---------- Menus (iguais aos da sinuca) ----------
@@ -543,10 +702,16 @@ window.JOGOS = {
     }
     function movimentos() { return [0, 1, 2, 3].filter((k) => movivel(vez, k)); }
     function passar() { vez = 1 - vez; fase = 'rolar'; agendarCPU(); }
-    function jogarDado(valor) {
+    function jogarDado(valor, depois) {
+      fase = 'dado';
+      atualizar();
+      animarDado(valor, () => resolverDado(valor, depois));
+    }
+    function resolverDado(valor, depois) {
       dado = valor;
       if (movimentos().length) { fase = 'mover'; avisoEl.textContent = ''; }
       else { avisoEl.textContent = nomes[vez] + ' tirou ' + dado + ' e não pôde mover.'; passar(); }
+      if (depois) depois();
       atualizar();
     }
     function mover(k) {
@@ -590,8 +755,9 @@ window.JOGOS = {
       if (modo !== 'cpu' || vez !== 1 || fim) return;
       timer = setTimeout(() => {
         if (!vivo) return;
-        jogarDado(1 + Math.floor(Math.random() * 6));
+        jogarDado(1 + Math.floor(Math.random() * 6), () => {
         if (fase === 'mover') timer = setTimeout(() => { if (vivo) mover(escolherCPU()); }, 800);
+        });
       }, 800);
     }
 
@@ -604,13 +770,26 @@ window.JOGOS = {
       return [j ? 8.2 : 6.5, 7 + k * 0.35];
     }
     function desenhar() {
-      g.fillStyle = '#fdf6e3';
+      const fundoTab = g.createLinearGradient(0, 0, T, T);
+      fundoTab.addColorStop(0, '#fff8e7'); fundoTab.addColorStop(1, '#f1e3c4');
+      g.fillStyle = fundoTab;
       g.fillRect(0, 0, T, T);
       const base = (c, r, cor) => {
         g.fillStyle = cor; g.fillRect(c * S, r * S, 6 * S, 6 * S);
+        const gb = g.createLinearGradient(c * S, r * S, (c + 6) * S, (r + 6) * S);
+        gb.addColorStop(0, 'rgba(255,255,255,0.25)'); gb.addColorStop(1, 'rgba(0,0,0,0.3)');
+        g.fillStyle = gb; g.fillRect(c * S, r * S, 6 * S, 6 * S);
         g.fillStyle = '#fff'; g.fillRect((c + 1) * S, (r + 1) * S, 4 * S, 4 * S);
+        g.fillStyle = 'rgba(0,0,0,0.08)';
+        [[2, 2], [4, 2], [2, 4], [4, 4]].forEach((q) => { g.beginPath(); g.arc((c + q[0]) * S, (r + q[1]) * S, 10, 0, Math.PI * 2); g.fill(); });
       };
       base(0, 0, COR[0]); base(9, 0, '#27ae60'); base(0, 9, '#f1c40f'); base(9, 9, COR[1]);
+      if (!fim) {
+        const bv = vez === 0 ? [0, 0] : [9, 9];
+        g.strokeStyle = '#ffe600';
+        g.lineWidth = 3 + Math.sin(Date.now() / 200) * 1.5;
+        g.strokeRect(bv[0] * S + 1.5, bv[1] * S + 1.5, 6 * S - 3, 6 * S - 3);
+      }
       const cel = (c, r, cor) => {
         g.fillStyle = cor; g.fillRect(c * S, r * S, S, S);
         g.strokeStyle = '#888'; g.lineWidth = 1; g.strokeRect(c * S + 0.5, r * S + 0.5, S - 1, S - 1);
@@ -622,7 +801,7 @@ window.JOGOS = {
       seg(7, 13, 0, -1, 5).forEach((t) => cel(t[0], t[1], '#f1c40f'));
       cel(TRILHA[0][0], TRILHA[0][1], COR[0]);
       cel(TRILHA[26][0], TRILHA[26][1], COR[1]);
-      g.fillStyle = '#777'; g.font = '13px Arial'; g.textAlign = 'center';
+      g.fillStyle = '#e0a800'; g.font = '14px Arial'; g.textAlign = 'center';
       SEGURAS.forEach((i) => g.fillText('★', (TRILHA[i][0] + 0.5) * S, (TRILHA[i][1] + 0.5) * S + 4.5));
       const tri = (pts, cor) => {
         g.fillStyle = cor; g.beginPath(); g.moveTo(pts[0][0] * S, pts[0][1] * S);
@@ -633,17 +812,25 @@ window.JOGOS = {
       tri([[9, 6], [9, 9], [7.5, 7.5]], COR[1]); tri([[6, 9], [9, 9], [7.5, 7.5]], '#f1c40f');
       const usados = {};
       [0, 1].forEach((j) => [0, 1, 2, 3].forEach((k) => {
-        const [cx, cy] = pos(j, k);
-        const chave = cx + ',' + cy, n = usados[chave] || 0;
+        const alvoP = pos(j, k);
+        const vp = vis[j][k] || (vis[j][k] = alvoP.slice());
+        vp[0] += (alvoP[0] - vp[0]) * 0.22;
+        vp[1] += (alvoP[1] - vp[1]) * 0.22;
+        const cx = vp[0], cy = vp[1];
+        const chave = alvoP[0] + ',' + alvoP[1], n = usados[chave] || 0;
         usados[chave] = n + 1;
         const x = cx * S + n * 4, y = cy * S - n * 4;
         if (fase === 'mover' && vez === eu && j === vez && movivel(j, k)) {
           g.strokeStyle = '#ffe600'; g.lineWidth = 3;
-          g.beginPath(); g.arc(x, y, 11, 0, Math.PI * 2); g.stroke();
+          g.beginPath(); g.arc(x, y, 11 + Math.sin(Date.now() / 120) * 2.5, 0, Math.PI * 2); g.stroke();
         }
-        g.fillStyle = COR[j]; g.beginPath(); g.arc(x, y, 8, 0, Math.PI * 2); g.fill();
+        const salto = (fase === 'mover' && vez === eu && j === vez && movivel(j, k)) ? Math.abs(Math.sin(Date.now() / 160)) * 5 : 0;
+        g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(x, y + 8, 8, 3, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = COR[j];
+        g.beginPath(); g.moveTo(x - 8, y + 7 - salto); g.quadraticCurveTo(x, y - 4 - salto, x + 8, y + 7 - salto); g.closePath(); g.fill();
+        g.beginPath(); g.arc(x, y - 4 - salto, 6, 0, Math.PI * 2); g.fill();
         g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke();
-        g.fillStyle = 'rgba(255,255,255,0.5)'; g.beginPath(); g.arc(x - 2.5, y - 2.5, 2.5, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(255,255,255,0.5)'; g.beginPath(); g.arc(x - 2, y - 6 - salto, 2, 0, Math.PI * 2); g.fill();
       }));
     }
     function atualizar() {
@@ -651,15 +838,36 @@ window.JOGOS = {
       const f = (j) => fichas[j].filter((p) => p === 56).length;
       let s;
       if (fim) s = fim;
+      else if (fase === 'dado') s = 'Rolando o dado...';
       else if (vez === eu) s = fase === 'rolar' ? 'Sua vez: toque em Rolar dado' : 'Toque numa peça que está brilhando';
       else s = (modo === 'cpu' ? 'Vez do computador' : 'Vez de ' + nomes[vez]) + '...';
       info.textContent = nomes[0] + ' ' + f(0) + '/4 x ' + f(1) + '/4 ' + nomes[1] + ' — ' + s;
-      dadoEl.textContent = dado ? '🎲 ' + dado : '🎲';
+      if (fase !== 'dado') desenharDado(dado, 0);
       botao.disabled = !(vez === eu && fase === 'rolar' && !fim);
       desenhar();
     }
 
     // ---------- Controles ----------
+    function desenharDado(n, giro) {
+      const P = { 1: [[50, 50]], 2: [[28, 28], [72, 72]], 3: [[28, 28], [50, 50], [72, 72]], 4: [[28, 28], [72, 28], [28, 72], [72, 72]], 5: [[28, 28], [72, 28], [50, 50], [28, 72], [72, 72]], 6: [[28, 26], [72, 26], [28, 50], [72, 50], [28, 74], [72, 74]] };
+      const bolinhas = (P[n] || []).map((p) => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="9" fill="#222"/>').join('');
+      dadoEl.innerHTML = '<svg width="58" height="58" viewBox="0 0 100 100"><rect x="4" y="4" width="92" height="92" rx="18" fill="#fff" stroke="#bbb" stroke-width="4"/>' + bolinhas + '</svg>';
+      dadoEl.style.transform = giro ? 'rotate(' + giro + 'deg) scale(1.15)' : 'none';
+    }
+    function animarDado(valor, depois) {
+      let n = 0;
+      const iv = setInterval(() => {
+        if (!vivo) { clearInterval(iv); return; }
+        n++;
+        desenharDado(1 + Math.floor(Math.random() * 6), (n % 2 ? 1 : -1) * (20 + Math.random() * 40));
+        if (n >= 9) { clearInterval(iv); dado = valor; desenharDado(valor, 0); depois(); }
+      }, 75);
+    }
+    function laco() {
+      if (!vivo) return;
+      desenhar();
+      raf = requestAnimationFrame(laco);
+    }
     function rolar() {
       if (vez !== eu || fase !== 'rolar' || fim) return;
       const v = 1 + Math.floor(Math.random() * 6);
@@ -684,6 +892,7 @@ window.JOGOS = {
       modo = m;
       if (m === 'cpu') { eu = 0; nomes = [meuNome, 'Computador']; }
       fichas = [[-1, -1, -1, -1], [-1, -1, -1, -1]];
+      vis[0].length = 0; vis[1].length = 0;
       vez = 0; dado = 0; fase = 'rolar'; fim = null;
       el.textContent = '';
       el.style.cssText = 'text-align:center';
@@ -696,7 +905,7 @@ window.JOGOS = {
       g = canvas.getContext('2d');
       canvas.addEventListener('click', clique);
       dadoEl = document.createElement('span');
-      dadoEl.style.cssText = 'font-size:30px;margin-right:12px';
+      dadoEl.style.cssText = 'width:58px;height:58px;margin-right:14px;display:inline-block;transition:transform 0.07s';
       botao = btn('Rolar dado', rolar);
       const barra = document.createElement('div');
       barra.style.cssText = 'margin-top:10px;display:flex;align-items:center;justify-content:center';
@@ -704,6 +913,8 @@ window.JOGOS = {
       avisoEl = document.createElement('div');
       avisoEl.style.cssText = 'margin-top:6px;font-size:14px;opacity:0.85;min-height:20px';
       el.append(info, canvas, barra, avisoEl);
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(laco);
       atualizar();
       agendarCPU();
     }
@@ -946,7 +1157,14 @@ window.JOGOS = {
       if (fim) s = fim;
       else if (vez === eu) s = 'Sua vez: arraste para trás da bola branca e solte';
       else s = modo === 'cpu' ? 'Vez do computador...' : 'Vez de ' + nomes[vez] + '...';
-      info.textContent = nomes[0] + ' ' + placar[0] + ' x ' + placar[1] + ' ' + nomes[1] + ' — ' + s;
+      info.textContent = '';
+      const linhaPlacar = document.createElement('div');
+      linhaPlacar.textContent = nomes[0] + ' ' + placar[0] + ' x ' + placar[1] + ' ' + nomes[1];
+      linhaPlacar.style.cssText = 'font-size:20px';
+      const linhaVez = document.createElement('div');
+      linhaVez.textContent = s;
+      linhaVez.style.cssText = 'font-size:14px;opacity:0.9;margin-top:3px';
+      info.append(linhaPlacar, linhaVez);
     }
     function desenhar() {
       desenharMesa();
@@ -1123,5 +1341,7 @@ window.JOGOS.sudoku = window.JOGOS.ludo;
 // Liga a vara de pesca da cabana (cena 'pesca') ao jogo de pesca
 window.addEventListener('load', () => {
   NOMES.pesca = 'Pesca';
+  NOMES.loja = 'Nossa Rosa';
+  ALVOS.rosa.unshift({ jogo: 'loja', ponto: [455, 690], x: 260, y: 460, l: 405, a: 195 });
   ALVOS.pesca.unshift({ jogo: 'pesca', ponto: [430, 505], x: 400, y: 300, l: 75, a: 130 });
 });
