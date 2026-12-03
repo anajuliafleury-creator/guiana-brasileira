@@ -334,9 +334,10 @@ window.JOGOS = {
       ] }
     ];
 
+    window.LOJA_DADOS = { FORMAS, PAGINAS };
     // Moedas ganhas na Corrida e na Pesca, menos o que já foi gasto aqui
     const lerNum = (k) => Number(localStorage.getItem(k) || 0);
-    const saldo = () => lerNum('corridaMoedas') + lerNum('pescaMoedas') - lerNum('lojaGasto');
+    const saldo = () => lerNum('corridaMoedas') + lerNum('pescaMoedas') + lerNum('lanchoneteMoedas') - lerNum('lojaGasto');
     let comprados = [];
     try { comprados = JSON.parse(localStorage.getItem('lojaItens') || '[]'); } catch (e) { comprados = []; }
     let pag = 0, aviso = '';
