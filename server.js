@@ -46,11 +46,32 @@ SALAS.cabana = {
   spawn: [555, 360]
 };
 
-// Segundo andar da cabana (imagem inteira: 848 x 1264)
+// Segundo andar da cabana (imagem inteira: 848 x 774)
 SALAS.sotao = {
-  poligono: [[330, 450], [770, 432], [840, 500], [840, 1240], [20, 1240], [20, 820], [150, 745], [260, 640], [300, 480]],
-  centro: [430, 800],
+  poligono: [[330, 450], [770, 432], [840, 500], [840, 760], [20, 760], [150, 748], [260, 640], [300, 480]],
+  centro: [500, 620],
   spawn: [435, 560]
+};
+
+// Interior do Pet Shop (imagem reduzida para 900 x 672)
+SALAS.petshop = {
+  poligono: [[310, 273], [682, 273], [744, 397], [732, 509], [732, 664], [198, 664], [205, 515], [261, 453], [310, 347]],
+  centro: [496, 484],
+  spawn: [496, 484]
+};
+
+// Interior da loja Vish Sô (imagem reduzida para 900 x 604)
+SALAS.vishso = {
+  poligono: [[242, 196], [570, 191], [748, 206], [776, 274], [900, 274], [900, 417], [441, 587], [0, 436], [0, 293], [142, 262], [187, 249]],
+  centro: [498, 399],
+  spawn: [498, 399]
+};
+
+// Interior da loja X (imagem reduzida para 900 x 502)
+SALAS.lojax = {
+  poligono: [[281, 229], [795, 229], [801, 313], [900, 313], [900, 383], [0, 383], [105, 374], [203, 370], [278, 314]],
+  centro: [458, 301],
+  spawn: [458, 301]
 };
 
 // Portas: ponto onde o jogador chega e para onde ele vai
@@ -72,6 +93,12 @@ PORTAS.pesca.cabana = { ponto: [480, 535], destino: { sala: 'cabana', x: 555, y:
 PORTAS.cabana = { sair: { ponto: [555, 340], destino: { sala: 'pesca', x: 480, y: 545 } } };
 PORTAS.cabana.sotao = { ponto: [420, 352], destino: { sala: 'sotao', x: 435, y: 560 } };
 PORTAS.sotao = { sair: { ponto: [435, 520], destino: { sala: 'cabana', x: 420, y: 380 } } };
+PORTAS.vila2.petshop = { ponto: [195, 715], destino: { sala: 'petshop', x: 496, y: 484 } };
+PORTAS.petshop = { sair: { ponto: [633, 295], destino: { sala: 'vila2', x: 195, y: 725 } } };
+PORTAS.vila.vishso = { ponto: [715, 725], destino: { sala: 'vishso', x: 498, y: 399 } };
+PORTAS.vishso = { sair: { ponto: [627, 215], destino: { sala: 'vila', x: 715, y: 735 } } };
+PORTAS.vila2.lojax = { ponto: [718, 715], destino: { sala: 'lojax', x: 458, y: 301 } };
+PORTAS.lojax = { sair: { ponto: [445, 240], destino: { sala: 'vila2', x: 718, y: 725 } } };
 
 function dentro(x, y, poly) {
   let d = false;
@@ -158,6 +185,20 @@ function comecarPartida(s) {
   b.emit(s.jogo + ':comecou', { voce: 1, adversario: jogadores[a.id] ? jogadores[a.id].nome : 'Amigo' });
 }
 
+// Roupas que o jogador veste (compradas na Nossa Rosa): só aceita formas e cores simples
+const SLOTS_ROUPA = ['vestido', 'torso', 'pernas', 'cabeca', 'rosto', 'pescoco', 'pes', 'mao'];
+function limparRoupa(r) {
+  const out = {};
+  if (!r || typeof r !== 'object') return out;
+  SLOTS_ROUPA.forEach((s) => {
+    const it = r[s];
+    if (it && typeof it.f === 'string') {
+      out[s] = { f: it.f.replace(/[^A-Za-z]/g, '').slice(0, 12), c: /^#[0-9a-fA-F]{6}$/.test(it.c) ? it.c : '#888888' };
+    }
+  });
+  return out;
+}
+
 io.on('connection', (socket) => {
   const j = {
     id: socket.id,
@@ -176,7 +217,13 @@ io.on('connection', (socket) => {
   socket.on('definirPerfil', (perfil) => {
     j.nome = String(perfil.nome || 'Visitante').slice(0, 14);
     j.cor = String(perfil.cor || '#e74c3c').slice(0, 7);
-    io.to(j.sala).emit('perfilAtualizado', { id: j.id, nome: j.nome, cor: j.cor });
+    if (perfil.roupa) j.roupa = limparRoupa(perfil.roupa);
+    io.to(j.sala).emit('perfilAtualizado', { id: j.id, nome: j.nome, cor: j.cor, roupa: j.roupa });
+  });
+
+  socket.on('vestir', (roupa) => {
+    j.roupa = limparRoupa(roupa);
+    io.to(j.sala).emit('perfilAtualizado', { id: j.id, nome: j.nome, cor: j.cor, roupa: j.roupa });
   });
 
   socket.on('andarPara', (d) => {
