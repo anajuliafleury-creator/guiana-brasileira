@@ -1,7 +1,7 @@
 // Jogo do sanduíche da lanchonete X
 window.JOGOS.lanchonete = function (el) {
   document.getElementById('jtitulo').textContent = 'Lanchonete';
-  const L = 340, A = 300, BELT = 215, SCAN = 262;
+  const L = 560, A = 300, BELT = 215, SCAN = 470;
   const INGS = {
     alface: { nome: 'Alface', cor: '#4caf50', alt: 7, txt: '#fff' },
     tomate: { nome: 'Tomate', cor: '#e53935', alt: 7, txt: '#fff' },
@@ -15,9 +15,10 @@ window.JOGOS.lanchonete = function (el) {
   const c = document.createElement('canvas');
   c.width = L;
   c.height = A;
-  c.style.cssText = 'display:block;margin:0 auto;border-radius:10px;max-width:94vw;max-height:48vh';
+  c.style.cssText = 'display:block;margin:0 auto;border-radius:10px;width:min(96vw,600px);max-height:62vh';
   const x = c.getContext('2d');
   let recorde = Number(localStorage.getItem('lanchoneteRecorde') || 0);
+  el.parentElement.style.maxWidth = '620px';
   let moedas = Number(localStorage.getItem('lanchoneteMoedas') || 0);
 
   // Placar no topo
@@ -154,9 +155,9 @@ window.JOGOS.lanchonete = function (el) {
     x.fillRect(0, 0, L, A);
     // telão com o pedido
     x.fillStyle = '#10151c';
-    x.fillRect(8, 8, 324, 118);
+    x.fillRect(8, 8, L - 16, 118);
     x.strokeStyle = '#6b7280'; x.lineWidth = 4;
-    x.strokeRect(8, 8, 324, 118);
+    x.strokeRect(8, 8, L - 16, 118);
     x.fillStyle = '#ffd54f'; x.font = 'bold 14px Arial'; x.textAlign = 'left';
     x.fillText('PEDIDO', 18, 28);
     sanduiche(80, 114, pedido, true, 0.85);
@@ -166,9 +167,9 @@ window.JOGOS.lanchonete = function (el) {
 
     // scanner (atrás do sanduíche)
     x.fillStyle = '#5b6270';
-    x.fillRect(SCAN - 30, 134, 8, BELT - 134);
-    x.fillRect(SCAN + 22, 134, 8, BELT - 134);
-    x.fillRect(SCAN - 30, 128, 60, 12);
+    x.fillRect(SCAN - 48, 134, 8, BELT - 134);
+    x.fillRect(SCAN + 40, 134, 8, BELT - 134);
+    x.fillRect(SCAN - 48, 128, 96, 12);
     x.fillStyle = '#ffffff'; x.font = 'bold 9px Arial'; x.textAlign = 'center';
     x.fillText('SCANNER', SCAN, 137);
     const mostrando = estado === 'resultado' && tRes < 45;
@@ -176,23 +177,23 @@ window.JOGOS.lanchonete = function (el) {
     x.fillRect(SCAN - 1.5, 140, 3, BELT - 140);
     if (mostrando) {
       x.fillStyle = certo ? 'rgba(61,220,132,0.25)' : 'rgba(255,59,59,0.25)';
-      x.fillRect(SCAN - 22, 140, 44, BELT - 140);
+      x.fillRect(SCAN - 40, 140, 80, BELT - 140);
     }
 
     // esteira
     x.fillStyle = '#3c3f46';
-    x.fillRect(0, BELT, L, 22);
+    x.fillRect(0, BELT, L, 36);
     x.fillStyle = '#4a4e57';
-    for (let i = -1; i < L / 20 + 1; i++) x.fillRect(i * 20 + offset, BELT, 10, 22);
+    for (let i = -1; i < L / 20 + 1; i++) x.fillRect(i * 20 + offset, BELT, 10, 36);
     x.fillStyle = '#222';
-    x.fillRect(0, BELT + 22, L, 6);
+    x.fillRect(0, BELT + 36, L, 6);
     x.fillStyle = '#8a8f99';
-    [10, L - 10].forEach((rx) => { x.beginPath(); x.arc(rx, BELT + 11, 11, 0, Math.PI * 2); x.fill(); });
+    [10, L - 10].forEach((rx) => { x.beginPath(); x.arc(rx, BELT + 18, 18, 0, Math.PI * 2); x.fill(); });
     x.fillStyle = '#1f2229';
-    x.fillRect(0, BELT + 28, L, A - BELT - 28);
+    x.fillRect(0, BELT + 42, L, A - BELT - 42);
 
     // sanduíche andando na esteira
-    sanduiche(px, BELT, montado.filter((k) => k !== 'pao'), fechado, 1);
+    sanduiche(px, BELT, montado.filter((k) => k !== 'pao'), fechado, 1.3);
 
     if (estado === 'resultado') {
       x.fillStyle = certo ? '#7dff9a' : '#ff6b6b';
@@ -211,7 +212,7 @@ window.JOGOS.lanchonete = function (el) {
   el.append(placar, c, botoes, dica);
   novoPedido();
   quadro();
-  return () => { cancelAnimationFrame(tempo); };
+  return () => { cancelAnimationFrame(tempo); el.parentElement.style.maxWidth = '420px'; };
 };
 
 // Liga o balcão da lanchonete X ao jogo
