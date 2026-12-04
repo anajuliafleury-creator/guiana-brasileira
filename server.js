@@ -39,41 +39,6 @@ SALAS.pesca = {
   spawn: [240, 600]
 };
 
-// Interior da cabana de pesca (imagem recortada: 793 x 633)
-SALAS.cabana = {
-  poligono: [[230, 326], [595, 323], [635, 391], [540, 431], [540, 626], [95, 626]],
-  centro: [345, 481],
-  spawn: [555, 360]
-};
-
-// Segundo andar da cabana (imagem inteira: 848 x 774)
-SALAS.sotao = {
-  poligono: [[330, 450], [770, 432], [840, 500], [840, 760], [20, 760], [150, 748], [260, 640], [300, 480]],
-  centro: [500, 620],
-  spawn: [435, 560]
-};
-
-// Interior do Pet Shop (imagem reduzida para 900 x 672)
-SALAS.petshop = {
-  poligono: [[310, 273], [682, 273], [744, 397], [732, 509], [732, 664], [198, 664], [205, 515], [261, 453], [310, 347]],
-  centro: [496, 484],
-  spawn: [496, 484]
-};
-
-// Interior da loja Vish Sô (imagem reduzida para 900 x 604)
-SALAS.vishso = {
-  poligono: [[242, 196], [570, 191], [748, 206], [776, 274], [900, 274], [900, 417], [441, 587], [0, 436], [0, 293], [142, 262], [187, 249]],
-  centro: [498, 399],
-  spawn: [498, 399]
-};
-
-// Interior da loja X (imagem reduzida para 900 x 502)
-SALAS.lojax = {
-  poligono: [[281, 229], [795, 229], [801, 313], [900, 313], [900, 383], [0, 383], [105, 374], [203, 370], [278, 314]],
-  centro: [458, 301],
-  spawn: [458, 301]
-};
-
 // Portas: ponto onde o jogador chega e para onde ele vai
 const PORTAS = {
   vila: {
@@ -87,18 +52,9 @@ const PORTAS = {
   rosa: { sair: { ponto: [655, 258], destino: { sala: 'vila', x: 195, y: 725 } } },
   onca: { sair: { ponto: [735, 440], destino: { sala: 'vila', x: 460, y: 715 } } }
 };
+
 PORTAS.vila2.pesca = { ponto: [470, 695], destino: { sala: 'pesca', x: 240, y: 600 } };
 PORTAS.pesca = { sair: { ponto: [240, 655], destino: { sala: 'vila2', x: 470, y: 720 } } };
-PORTAS.pesca.cabana = { ponto: [480, 535], destino: { sala: 'cabana', x: 555, y: 360 } };
-PORTAS.cabana = { sair: { ponto: [555, 340], destino: { sala: 'pesca', x: 480, y: 545 } } };
-PORTAS.cabana.sotao = { ponto: [420, 352], destino: { sala: 'sotao', x: 435, y: 560 } };
-PORTAS.sotao = { sair: { ponto: [435, 520], destino: { sala: 'cabana', x: 420, y: 380 } } };
-PORTAS.vila2.petshop = { ponto: [195, 715], destino: { sala: 'petshop', x: 496, y: 484 } };
-PORTAS.petshop = { sair: { ponto: [633, 295], destino: { sala: 'vila2', x: 195, y: 725 } } };
-PORTAS.vila.vishso = { ponto: [715, 725], destino: { sala: 'vishso', x: 498, y: 399 } };
-PORTAS.vishso = { sair: { ponto: [627, 215], destino: { sala: 'vila', x: 715, y: 735 } } };
-PORTAS.vila2.lojax = { ponto: [718, 715], destino: { sala: 'lojax', x: 458, y: 301 } };
-PORTAS.lojax = { sair: { ponto: [445, 240], destino: { sala: 'vila2', x: 718, y: 725 } } };
 
 function dentro(x, y, poly) {
   let d = false;
@@ -144,61 +100,6 @@ function trocarSala(j, destino) {
   s.emit('trocouSala', { sala: j.sala, jogadores: daSala(j.sala) });
 }
 
-// ---------- Jogos online (sinuca e ludo): salas com código e aleatório ----------
-const salasJogo = {}; // código -> { jogo, dono, convidado }
-const fila = {}; // jogo -> id de quem espera um adversário aleatório
-
-function novoCodigo() {
-  const letras = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-  let c;
-  do {
-    c = '';
-    for (let i = 0; i < 4; i++) c += letras[Math.floor(Math.random() * letras.length)];
-  } while (salasJogo[c]);
-  return c;
-}
-
-function sairDoJogo(socket) {
-  for (const jg in fila) if (fila[jg] === socket.id) delete fila[jg];
-  const cod = socket.jogoSala;
-  if (!cod) return;
-  const s = salasJogo[cod];
-  socket.jogoSala = null;
-  socket.leave('jogo-' + cod);
-  if (!s) return;
-  delete salasJogo[cod];
-  [s.dono, s.convidado].forEach((id) => {
-    const o = io.sockets.sockets.get(id);
-    if (o && o.id !== socket.id) {
-      o.jogoSala = null;
-      o.leave('jogo-' + cod);
-      o.emit(s.jogo + ':adversarioSaiu');
-    }
-  });
-}
-
-function comecarPartida(s) {
-  const a = io.sockets.sockets.get(s.dono);
-  const b = io.sockets.sockets.get(s.convidado);
-  if (!a || !b) return;
-  a.emit(s.jogo + ':comecou', { voce: 0, adversario: jogadores[b.id] ? jogadores[b.id].nome : 'Amigo' });
-  b.emit(s.jogo + ':comecou', { voce: 1, adversario: jogadores[a.id] ? jogadores[a.id].nome : 'Amigo' });
-}
-
-// Roupas que o jogador veste (compradas na Nossa Rosa): só aceita formas e cores simples
-const SLOTS_ROUPA = ['vestido', 'torso', 'pernas', 'cabeca', 'rosto', 'pescoco', 'pes', 'mao'];
-function limparRoupa(r) {
-  const out = {};
-  if (!r || typeof r !== 'object') return out;
-  SLOTS_ROUPA.forEach((s) => {
-    const it = r[s];
-    if (it && typeof it.f === 'string') {
-      out[s] = { f: it.f.replace(/[^A-Za-z]/g, '').slice(0, 12), c: /^#[0-9a-fA-F]{6}$/.test(it.c) ? it.c : '#888888' };
-    }
-  });
-  return out;
-}
-
 io.on('connection', (socket) => {
   const j = {
     id: socket.id,
@@ -217,13 +118,7 @@ io.on('connection', (socket) => {
   socket.on('definirPerfil', (perfil) => {
     j.nome = String(perfil.nome || 'Visitante').slice(0, 14);
     j.cor = String(perfil.cor || '#e74c3c').slice(0, 7);
-    if (perfil.roupa) j.roupa = limparRoupa(perfil.roupa);
-    io.to(j.sala).emit('perfilAtualizado', { id: j.id, nome: j.nome, cor: j.cor, roupa: j.roupa });
-  });
-
-  socket.on('vestir', (roupa) => {
-    j.roupa = limparRoupa(roupa);
-    io.to(j.sala).emit('perfilAtualizado', { id: j.id, nome: j.nome, cor: j.cor, roupa: j.roupa });
+    io.to(j.sala).emit('perfilAtualizado', { id: j.id, nome: j.nome, cor: j.cor });
   });
 
   socket.on('andarPara', (d) => {
@@ -240,63 +135,7 @@ io.on('connection', (socket) => {
     }
   });
 
-  // Mesmas regras para cada jogo online
-  ['sinuca', 'ludo'].forEach((jogo) => {
-    // Criar sala: recebe um código para passar ao amigo
-    socket.on(jogo + ':criar', () => {
-      sairDoJogo(socket);
-      const cod = novoCodigo();
-      salasJogo[cod] = { jogo, dono: socket.id, convidado: null };
-      socket.jogoSala = cod;
-      socket.join('jogo-' + cod);
-      socket.emit(jogo + ':criada', { codigo: cod });
-    });
-
-    // Entrar numa sala com o código
-    socket.on(jogo + ':entrar', (codigo) => {
-      const cod = String(codigo || '').toUpperCase().trim().slice(0, 4);
-      const s = salasJogo[cod];
-      if (!s || s.jogo !== jogo || s.dono === socket.id) { socket.emit(jogo + ':erro', 'Não achei essa sala. Confira o código.'); return; }
-      if (s.convidado) { socket.emit(jogo + ':erro', 'Essa sala já está cheia.'); return; }
-      sairDoJogo(socket);
-      s.convidado = socket.id;
-      socket.jogoSala = cod;
-      socket.join('jogo-' + cod);
-      comecarPartida(s);
-    });
-
-    // Aleatório: o primeiro espera, o segundo que chegar joga com ele
-    socket.on(jogo + ':aleatorio', () => {
-      sairDoJogo(socket);
-      const espera = fila[jogo];
-      const o = espera && io.sockets.sockets.get(espera);
-      if (o && o.id !== socket.id) {
-        delete fila[jogo];
-        const cod = novoCodigo();
-        salasJogo[cod] = { jogo, dono: o.id, convidado: socket.id };
-        o.jogoSala = cod;
-        socket.jogoSala = cod;
-        o.join('jogo-' + cod);
-        socket.join('jogo-' + cod);
-        comecarPartida(salasJogo[cod]);
-      } else {
-        fila[jogo] = socket.id;
-        socket.emit(jogo + ':esperando');
-      }
-    });
-
-    // Mensagens da partida: o servidor só repassa para o outro jogador
-    ['tacada', 'estado', 'acao'].forEach((ev) => {
-      socket.on(jogo + ':' + ev, (dados) => {
-        if (socket.jogoSala) socket.to('jogo-' + socket.jogoSala).emit(jogo + ':' + ev, dados);
-      });
-    });
-
-    socket.on(jogo + ':sair', () => sairDoJogo(socket));
-  });
-
   socket.on('disconnect', () => {
-    sairDoJogo(socket);
     delete jogadores[socket.id];
     io.to(j.sala).emit('jogadorSaiu', socket.id);
   });
