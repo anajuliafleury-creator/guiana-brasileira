@@ -36,7 +36,7 @@
     <label class="bv-rotulo">Seu nome</label>
     <input type="text" id="nome" maxlength="14" placeholder="Digite seu nome">
     <label class="bv-rotulo">Cor do seu personagem</label>
-    <input type="color" id="cor" value="#e74c3c">
+    <input type="color" id="cor" value="#e9e9ee">
     <button id="ok">Entrar no jogo</button>
   </div>
 </div>
@@ -401,6 +401,114 @@ function desenharPersonagem(j) {
   ctx.fillText(j.nome, j.x, j.y + 33 - 70 * s);
 }
 
+// Personagem principal: boneco liso e sem rosto, com sombreado suave em 3D.
+// A cor escolhida na tela de boas-vindas pinta o corpo; as roupas do armário vão por cima.
+function desenharBoneco(j) {
+  const agora = Date.now();
+  const mexe = j.ox !== undefined && Math.hypot(j.x - j.ox, j.y - j.oy) > 0.3;
+  j.ox = j.x; j.oy = j.y;
+  const passo = mexe ? Math.sin(agora / 90) : 0;
+  const bob = mexe ? Math.abs(Math.sin(agora / 90)) * 1.5 : 0;
+  const s = escalaProf(j.y);
+  const cor = j.cor || '#e9e9ee';
+  const claro = sombrear(cor, 0.22);
+  const escuro = sombrear(cor, -0.2);
+  const r = j.roupa || {};
+  const grad = (x0, x1) => {
+    const g2 = ctx.createLinearGradient(x0, 0, x1, 0);
+    g2.addColorStop(0, claro); g2.addColorStop(0.55, cor); g2.addColorStop(1, escuro);
+    return g2;
+  };
+  ctx.save();
+  ctx.translate(j.x, j.y + 33);
+  ctx.scale(s, s);
+  // sombra no chão
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  ctx.beginPath(); ctx.ellipse(0, 0, 13, 4, 0, 0, Math.PI * 2); ctx.fill();
+  // pernas e pés (balançam ao andar)
+  [-1, 1].forEach((lado) => {
+    const mov = passo * lado * 3;
+    const cx = lado * 4 + mov * 0.4;
+    ctx.fillStyle = (r.pernas && r.pernas.f === 'calca') ? r.pernas.c : grad(cx - 4, cx + 4);
+    ctx.beginPath(); ctx.moveTo(cx - 4, -17); ctx.lineTo(cx + 4, -17); ctx.lineTo(cx + 3.5, -3); ctx.lineTo(cx - 3.5, -3); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = r.pes ? r.pes.c : grad(cx - 5, cx + 5);
+    ctx.beginPath(); ctx.ellipse(cx + mov * 0.3, -2, 5, 2.6, 0, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.translate(0, -bob);
+  // braços lisos
+  [-1, 1].forEach((lado) => {
+    ctx.save();
+    ctx.translate(lado * 11, -32);
+    ctx.rotate(lado * 0.12 - passo * lado * 0.5);
+    ctx.lineCap = 'round'; ctx.lineWidth = 5.5;
+    ctx.strokeStyle = lado < 0 ? claro : escuro;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 14); ctx.stroke();
+    ctx.restore();
+  });
+  // tronco
+  ctx.fillStyle = grad(-12, 12);
+  ctx.beginPath(); ctx.moveTo(-11, -33); ctx.quadraticCurveTo(0, -38, 11, -33); ctx.quadraticCurveTo(10, -24, 8.5, -15); ctx.lineTo(-8.5, -15); ctx.quadraticCurveTo(-10, -24, -11, -33); ctx.closePath(); ctx.fill();
+  // roupas compradas: vestido, blusa, saia, lenço, colar e bolsa
+  if (r.vestido) {
+    ctx.fillStyle = r.vestido.c;
+    ctx.beginPath(); ctx.moveTo(-11, -33); ctx.lineTo(11, -33); ctx.lineTo(16, -3); ctx.lineTo(-16, -3); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(-9, -31, 4, 26);
+    if (r.vestido.f === 'vestidoBol') {
+      ctx.fillStyle = '#ffffff';
+      [[-6, -26], [5, -20], [-3, -12], [8, -9], [-9, -8]].forEach((p) => { ctx.beginPath(); ctx.arc(p[0], p[1], 1.6, 0, Math.PI * 2); ctx.fill(); });
+    }
+  } else {
+    if (r.torso) {
+      ctx.fillStyle = r.torso.c; ctx.fillRect(-11.5, -33, 23, 20);
+      ctx.fillStyle = 'rgba(255,255,255,0.2)'; ctx.fillRect(-9, -31, 4, 16);
+    }
+    if (r.pernas && r.pernas.f === 'saia') {
+      ctx.fillStyle = r.pernas.c;
+      ctx.beginPath(); ctx.moveTo(-11, -15); ctx.lineTo(11, -15); ctx.lineTo(15, -4); ctx.lineTo(-15, -4); ctx.closePath(); ctx.fill();
+    }
+  }
+  if (r.pescoco && r.pescoco.f === 'lenco') {
+    ctx.fillStyle = r.pescoco.c;
+    ctx.beginPath(); ctx.ellipse(0, -33, 11, 4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillRect(3, -33, 4, 9);
+  }
+  if (r.pescoco && r.pescoco.f === 'colar') {
+    ctx.strokeStyle = '#c9a23a'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(0, -35, 6, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+    ctx.fillStyle = r.pescoco.c; ctx.beginPath(); ctx.arc(0, -29, 2.2, 0, Math.PI * 2); ctx.fill();
+  }
+  if (r.mao) {
+    ctx.fillStyle = r.mao.c; ctx.fillRect(-19, -17, 9, 8);
+    ctx.strokeStyle = r.mao.c; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(-14.5, -17, 3, Math.PI, 0); ctx.stroke();
+  }
+  // cabeça: esfera lisa com brilho
+  const gh = ctx.createRadialGradient(-4, -48, 2, 0, -44, 13);
+  gh.addColorStop(0, claro); gh.addColorStop(0.6, cor); gh.addColorStop(1, escuro);
+  ctx.fillStyle = gh;
+  ctx.beginPath(); ctx.arc(0, -44, 11.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.3)';
+  ctx.beginPath(); ctx.ellipse(-4.5, -49, 3.2, 2, -0.5, 0, Math.PI * 2); ctx.fill();
+  // chapéu e óculos comprados
+  if (r.cabeca) desenharChapeu(r.cabeca);
+  if (r.rosto) {
+    ctx.fillStyle = 'rgba(20,20,30,0.9)';
+    ctx.beginPath(); ctx.arc(-4.2, -43, 3.8, 0, Math.PI * 2); ctx.arc(4.2, -43, 3.8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillRect(-1, -44, 2, 1.2);
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.beginPath(); ctx.arc(-5.4, -44.2, 1, 0, Math.PI * 2); ctx.arc(3, -44.2, 1, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+  // nome acima da cabeça
+  ctx.fillStyle = '#fff';
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 4;
+  ctx.font = 'bold 16px Arial';
+  ctx.textAlign = 'center';
+  ctx.strokeText(j.nome, j.x, j.y + 33 - 66 * s);
+  ctx.fillText(j.nome, j.x, j.y + 33 - 66 * s);
+}
+
 function desenhar() {
   const S = SALAS[sala];
   const f = fundos[sala];
@@ -423,7 +531,7 @@ function desenhar() {
   }
   Object.values(jogadores)
     .sort((a, b) => a.y - b.y)
-    .forEach(desenharPersonagem);
+    .forEach(desenharBoneco);
   requestAnimationFrame(desenhar);
 }
 desenhar();
