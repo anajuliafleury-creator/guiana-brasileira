@@ -21,6 +21,13 @@
   #boasvindas input[type=text] { width: 100%; box-sizing: border-box; padding: 14px; font-size: 18px; border: 0; border-radius: 10px; text-align: center; }
   #boasvindas input[type=color] { width: 80px; height: 48px; border: 3px solid #fff; border-radius: 10px; padding: 0; background: none; cursor: pointer; }
   #boasvindas button { margin-top: 26px; width: 100%; padding: 16px; font-size: 20px; font-weight: 900; color: #002776; background: #ffdf00; border: 0; border-radius: 12px; cursor: pointer; box-shadow: 0 4px 0 #b39b00; }
+  #btnCasa { position: fixed; top: 8px; right: 8px; z-index: 5; width: 50px; height: 50px; border-radius: 50%; border: 3px solid #fff; background: #ffdf00; font-size: 26px; line-height: 1; cursor: pointer; box-shadow: 0 3px 0 #b39b00; padding: 0; }
+  #btnConvidar { position: fixed; top: 14px; right: 68px; z-index: 5; display: none; padding: 9px 14px; border-radius: 20px; border: 3px solid #fff; background: #009c3b; color: #fff; font-weight: bold; font-size: 14px; cursor: pointer; }
+  #painelConvite { position: fixed; top: 66px; right: 8px; z-index: 6; display: none; background: #1e2b37; color: #fff; border: 3px solid #fff; border-radius: 12px; padding: 10px; max-width: 240px; max-height: 50vh; overflow: auto; text-align: left; }
+  #painelConvite button { display: block; width: 100%; margin-top: 6px; padding: 9px; border: 0; border-radius: 8px; background: #ffdf00; font-weight: bold; cursor: pointer; }
+  #bannerConvite { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 60; display: none; background: #009c3b; color: #fff; border: 3px solid #ffdf00; border-radius: 12px; padding: 12px 16px; text-align: center; font-weight: bold; max-width: 90vw; }
+  #bannerConvite button { margin: 8px 4px 0; padding: 9px 16px; border: 0; border-radius: 8px; font-weight: bold; cursor: pointer; background: #ffdf00; }
+  #toastCasa { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 60; display: none; background: rgba(0,0,0,0.8); color: #fff; padding: 10px 16px; border-radius: 20px; font-weight: bold; max-width: 90vw; text-align: center; }
 </style>
 </head>
 <body>
@@ -40,6 +47,11 @@
     <button id="ok">Entrar no jogo</button>
   </div>
 </div>
+<button id="btnCasa" title="Minha casa">🏠</button>
+<button id="btnConvidar">👥 Convidar</button>
+<div id="painelConvite"></div>
+<div id="bannerConvite"></div>
+<div id="toastCasa"></div>
 <canvas id="tela" width="896" height="1200"></canvas>
 
 <div id="janela">
@@ -74,6 +86,7 @@ SALAS.sotao = { img: 'Segundame.CABANA.jpeg', l: 848, a: 774, corte: null };
 SALAS.petshop = { img: 'interna.PETSHOP.png', l: 900, a: 672, corte: null };
 SALAS.vishso = { img: 'interna.VISHSO.jpeg', l: 900, a: 604, corte: null };
 SALAS.lojax = { img: 'interna.X.jpeg', l: 900, a: 502, corte: null };
+SALAS.casa = { img: 'interna.CASA.jpeg', l: 800, a: 600, corte: null };
 const fundos = {};
 for (const k in SALAS) { fundos[k] = new Image(); fundos[k].src = SALAS[k].img; }
 
@@ -109,6 +122,7 @@ ALVOS.sotao = [{ porta: 'sair', x: 370, y: 395, l: 130, a: 95 }];
 ALVOS.petshop = [{ porta: 'sair', x: 589, y: 105, l: 90, a: 152 }];
 ALVOS.vishso = [{ porta: 'sair', x: 587, y: 71, l: 85, a: 118 }];
 ALVOS.lojax = [{ porta: 'sair', x: 340, y: 47, l: 210, a: 190 }];
+ALVOS.casa = [{ porta: 'sair', x: 560, y: 80, l: 90, a: 150 }];
 
 let sala = 'vila';
 let meuId = null;
@@ -134,15 +148,75 @@ document.getElementById('jfechar').onclick = fecharJogo;
 
 function trocarLugar(nova, lista) {
   fecharJogo();
-  sala = nova;
-  tela.width = SALAS[nova].l;
-  tela.height = SALAS[nova].a;
+  sala = String(nova).split(':')[0];
+  tela.width = SALAS[sala].l;
+  tela.height = SALAS[sala].a;
   for (const id in jogadores) delete jogadores[id];
   Object.assign(jogadores, lista);
 }
 
 socket.on('estadoInicial', (d) => { meuId = d.meuId; trocarLugar(d.sala, d.jogadores); });
-socket.on('trocouSala', (d) => { trocarLugar(d.sala, d.jogadores); });
+// ---------- Minha casa e convites ----------
+// O id secreto fica guardado neste navegador: cada computador tem a sua casa
+let meuDonoId = null;
+try { meuDonoId = localStorage.getItem('donoId'); } catch (e) { meuDonoId = null; }
+if (!meuDonoId) {
+  meuDonoId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'id' + Date.now() + Math.random().toString(36).slice(2);
+  try { localStorage.setItem('donoId', meuDonoId); } catch (e) { /* sem armazenamento */ }
+}
+const btnCasa = document.getElementById('btnCasa');
+const btnConvidar = document.getElementById('btnConvidar');
+const painelConvite = document.getElementById('painelConvite');
+const bannerConvite = document.getElementById('bannerConvite');
+const toastCasa = document.getElementById('toastCasa');
+let toastTimer = 0;
+function avisar(txt) {
+  toastCasa.textContent = txt;
+  toastCasa.style.display = 'block';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toastCasa.style.display = 'none'; }, 3500);
+}
+btnCasa.onclick = () => { socket.emit('irCasa', { dono: meuDonoId }); };
+btnConvidar.onclick = () => { socket.emit('listarJogadores'); };
+socket.on('trocouSala', (d) => {
+  trocarLugar(d.sala, d.jogadores);
+  btnConvidar.style.display = d.minha ? 'block' : 'none';
+  painelConvite.style.display = 'none';
+});
+socket.on('avisoCasa', avisar);
+socket.on('listaJogadores', (lista) => {
+  painelConvite.textContent = '';
+  const t = document.createElement('div');
+  t.textContent = lista.length ? 'Quem você quer convidar?' : 'Não tem mais ninguém online agora.';
+  t.style.fontWeight = 'bold';
+  painelConvite.appendChild(t);
+  lista.forEach((p) => {
+    const b = document.createElement('button');
+    b.textContent = p.nome;
+    b.onclick = () => { socket.emit('convidar', { para: p.id }); painelConvite.style.display = 'none'; };
+    painelConvite.appendChild(b);
+  });
+  const fechar = document.createElement('button');
+  fechar.textContent = 'Fechar';
+  fechar.style.background = '#ddd';
+  fechar.onclick = () => { painelConvite.style.display = 'none'; };
+  painelConvite.appendChild(fechar);
+  painelConvite.style.display = 'block';
+});
+socket.on('convite', (c) => {
+  bannerConvite.textContent = '';
+  const t = document.createElement('div');
+  t.textContent = c.de + ' te convidou para a casa dele!';
+  const ok = document.createElement('button');
+  ok.textContent = 'Aceitar';
+  ok.onclick = () => { socket.emit('aceitarConvite', { id: c.id }); bannerConvite.style.display = 'none'; };
+  const nao = document.createElement('button');
+  nao.textContent = 'Recusar';
+  nao.onclick = () => { bannerConvite.style.display = 'none'; };
+  bannerConvite.append(t, ok, nao);
+  bannerConvite.style.display = 'block';
+  setTimeout(() => { bannerConvite.style.display = 'none'; }, 30000);
+});
 socket.on('jogadorEntrou', (j) => { jogadores[j.id] = j; });
 socket.on('jogadorSaiu', (id) => { delete jogadores[id]; });
 socket.on('perfilAtualizado', (p) => {
@@ -218,7 +292,7 @@ function desenharJogador(j) {
 }
 
 // Profundidade: quanto mais para a frente (embaixo) na cena, um pouco maior o personagem
-const PROF = { vila: [690, 1150], vila2: [690, 1000], rosa: [240, 800], onca: [337, 527], pesca: [310, 660], cabana: [320, 626], sotao: [440, 760], petshop: [273, 664], vishso: [191, 587], lojax: [229, 383] };
+const PROF = { vila: [690, 1150], vila2: [690, 1000], rosa: [240, 800], onca: [337, 527], pesca: [310, 660], cabana: [320, 626], sotao: [440, 760], petshop: [273, 664], vishso: [191, 587], lojax: [229, 383], casa: [250, 560] };
 function escalaProf(y) {
   const p = PROF[sala] || [0, 1];
   const t = Math.max(0, Math.min(1, (y - p[0]) / (p[1] - p[0])));
@@ -692,6 +766,102 @@ function desenharBonecoV2(j) {
   ctx.fillText(j.nome, j.x, j.y + 33 - 66 * s);
 }
 
+// Contornos que seguem o formato de cada coisa clicável: ['p', pontos] é um polígono e ['e', x, y, rx, ry] é uma elipse
+const CONTORNOS = {
+  vila: [
+    ['p', [[799, 876], [891, 876], [891, 922], [850, 922], [850, 958], [840, 958], [840, 922], [799, 922]]],
+    ['p', [[0, 425], [30, 380], [140, 360], [280, 385], [318, 430], [318, 660], [0, 660]]],
+    ['p', [[312, 430], [330, 380], [420, 350], [540, 350], [600, 385], [628, 430], [625, 640], [315, 640]]],
+    ['p', [[608, 490], [640, 430], [740, 395], [850, 405], [896, 440], [896, 680], [612, 680]]]
+  ],
+  vila2: [
+    ['p', [[0, 430], [30, 385], [150, 365], [290, 390], [320, 440], [320, 660], [0, 660]]],
+    ['p', [[608, 490], [650, 430], [760, 400], [880, 410], [896, 450], [896, 685], [612, 685]]],
+    ['p', [[4, 876], [96, 876], [96, 922], [55, 922], [55, 958], [45, 958], [45, 922], [4, 922]]],
+    ['p', [[424, 596], [516, 596], [516, 642], [475, 642], [475, 678], [465, 678], [465, 642], [424, 642]]]
+  ],
+  rosa: [
+    ['p', [[132, 38], [276, 22], [278, 122], [288, 128], [288, 285], [214, 285], [212, 128], [136, 122]]],
+    ['e', 352, 560, 95, 100],
+    ['e', 572, 558, 92, 98],
+    ['p', [[612, 92], [705, 92], [705, 225], [612, 225]]]
+  ],
+  onca: [
+    ['p', [[66, 150], [190, 132], [205, 150], [205, 300], [150, 310], [70, 285]]],
+    ['p', [[150, 110], [190, 80], [255, 78], [280, 100], [280, 240], [210, 245], [155, 225]]],
+    ['p', [[632, 142], [705, 135], [822, 205], [818, 245], [740, 272], [690, 270], [640, 210]]],
+    ['p', [[765, 305], [896, 292], [896, 515], [870, 520], [800, 420]]]
+  ],
+  lojax: [
+    ['p', [[100, 230], [170, 180], [255, 200], [262, 330], [200, 366], [105, 345]]],
+    ['p', [[374, 48], [514, 48], [514, 183], [545, 200], [545, 222], [340, 222], [340, 200], [374, 183]]]
+  ],
+  vishso: [['p', [[587, 72], [672, 72], [672, 188], [587, 188]]]],
+  petshop: [['p', [[589, 107], [679, 107], [679, 257], [589, 257]]]],
+  pesca: [
+    ['p', [[194, 626], [286, 626], [286, 672], [245, 672], [245, 708], [235, 708], [235, 672], [194, 672]]],
+    ['p', [[492, 300], [560, 300], [562, 385], [492, 385]]],
+    ['p', [[418, 305], [455, 305], [462, 365], [462, 425], [412, 425], [412, 365]]]
+  ],
+  cabana: [
+    ['p', [[392, 150], [452, 150], [458, 322], [388, 322]]],
+    ['p', [[526, 204], [592, 204], [592, 314], [526, 314]]]
+  ],
+  sotao: [['e', 435, 442, 58, 40]],
+  casa: [['p', [[560, 80], [650, 80], [650, 230], [560, 230]]]]
+};
+
+function destacarContornos() {
+  const lista = CONTORNOS[sala] || [];
+  const pulso = 0.7 + 0.3 * Math.sin(Date.now() / 350);
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.setLineDash([]);
+  lista.forEach((f) => {
+    const tracar = () => {
+      ctx.beginPath();
+      if (f[0] === 'e') ctx.ellipse(f[1], f[2], f[3], f[4], 0, 0, Math.PI * 2);
+      else {
+        f[1].forEach((p, i) => { if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); });
+        ctx.closePath();
+      }
+    };
+    tracar();
+    ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.stroke();
+    tracar();
+    ctx.shadowColor = 'rgba(255,255,255,' + pulso + ')'; ctx.shadowBlur = 10;
+    ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(255,255,255,' + pulso + ')'; ctx.stroke();
+    ctx.shadowBlur = 0;
+  });
+  ctx.restore();
+}
+
+// Casa padrão: desenhada pelo jogo enquanto não existe uma imagem chamada interna.CASA.jpeg
+function desenharCasaPadrao() {
+  ctx.fillStyle = '#f3e3c3'; ctx.fillRect(0, 0, 800, 240);
+  ctx.fillStyle = '#e0cba0'; ctx.fillRect(0, 205, 800, 35);
+  ctx.fillStyle = '#b07a43'; ctx.fillRect(0, 240, 800, 360);
+  ctx.strokeStyle = 'rgba(80,45,15,0.35)'; ctx.lineWidth = 2;
+  for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.moveTo(0, 262 + i * 40); ctx.lineTo(800, 262 + i * 40); ctx.stroke(); }
+  // janela
+  ctx.fillStyle = '#8fd0f5'; ctx.fillRect(300, 50, 160, 110);
+  ctx.strokeStyle = '#7a5230'; ctx.lineWidth = 8; ctx.strokeRect(300, 50, 160, 110);
+  ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(380, 50); ctx.lineTo(380, 160); ctx.moveTo(300, 105); ctx.lineTo(460, 105); ctx.stroke();
+  // quadro com a bandeira
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(110, 70, 110, 80);
+  ctx.strokeStyle = '#5a3a18'; ctx.lineWidth = 6; ctx.strokeRect(110, 70, 110, 80);
+  ctx.fillStyle = '#009c3b'; ctx.fillRect(122, 82, 86, 56);
+  ctx.fillStyle = '#ffdf00'; ctx.beginPath(); ctx.moveTo(165, 86); ctx.lineTo(204, 110); ctx.lineTo(165, 134); ctx.lineTo(126, 110); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#002776'; ctx.beginPath(); ctx.arc(165, 110, 13, 0, Math.PI * 2); ctx.fill();
+  // porta
+  ctx.fillStyle = '#8a5a2b'; ctx.fillRect(560, 80, 90, 150);
+  ctx.strokeStyle = '#4e2f12'; ctx.lineWidth = 6; ctx.strokeRect(560, 80, 90, 150);
+  ctx.fillStyle = '#ffd34d'; ctx.beginPath(); ctx.arc(635, 160, 5, 0, Math.PI * 2); ctx.fill();
+  // tapete
+  ctx.fillStyle = '#c0392b'; ctx.beginPath(); ctx.ellipse(400, 430, 190, 70, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#f1c40f'; ctx.beginPath(); ctx.ellipse(400, 430, 140, 48, 0, 0, Math.PI * 2); ctx.fill();
+}
+
 function desenhar() {
   const S = SALAS[sala];
   const f = fundos[sala];
@@ -713,7 +883,8 @@ function desenhar() {
     if (S.rotulo2) desenharPlaca(S.rotulo2);
     // (a plaquinha foi desenhada acima)
   }
-  destacarClicaveis();
+  if (sala === 'casa' && !(f.complete && f.naturalWidth)) desenharCasaPadrao();
+  destacarContornos();
   Object.values(jogadores)
     .sort((a, b) => a.y - b.y)
     .forEach(desenharBonecoV2);
