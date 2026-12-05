@@ -74,6 +74,13 @@ SALAS.lojax = {
   spawn: [458, 368]
 };
 
+// Casa de cada jogador (desenho de 800 x 600): cada jogador tem a sua, numa sala só dele
+SALAS.casa = {
+  poligono: [[60, 250], [740, 250], [780, 560], [20, 560]],
+  centro: [400, 420],
+  spawn: [400, 470]
+};
+
 // Portas: ponto onde o jogador chega e para onde ele vai
 const PORTAS = {
   vila: {
@@ -99,6 +106,7 @@ PORTAS.vila.vishso = { ponto: [715, 725], destino: { sala: 'vishso', x: 498, y: 
 PORTAS.vishso = { sair: { ponto: [627, 215], destino: { sala: 'vila', x: 715, y: 735 } } };
 PORTAS.vila2.lojax = { ponto: [718, 715], destino: { sala: 'lojax', x: 458, y: 368 } };
 PORTAS.lojax = { sair: { ponto: [362, 238], destino: { sala: 'vila2', x: 718, y: 725 } } };
+PORTAS.casa = { sair: { ponto: [605, 275], destino: { sala: '@voltar' } } };
 
 // Móveis onde o personagem não pode pisar: [x1, y1, x2, y2]
 SALAS.onca.obst = [[80, 350, 245, 470], [635, 362, 750, 470]];
@@ -117,14 +125,14 @@ function dentro(x, y, poly) {
 
 // Posição livre: dentro da área de caminhada e fora dos móveis (obstáculos)
 function livre(x, y, sala) {
-  const s = SALAS[sala];
+  const s = SALAS[sala.split(':')[0]];
   if (!dentro(x, y, s.poligono)) return false;
   return !(s.obst || []).some((o) => x > o[0] && x < o[2] && y > o[1] && y < o[3]);
 }
 
 // Se o clique foi fora da área, puxa o ponto para a borda de dentro
 function ajustar(x, y, sala) {
-  const s = SALAS[sala];
+  const s = SALAS[sala.split(':')[0]];
   if (dentro(x, y, s.poligono)) return [x, y];
   let ax = s.centro[0], ay = s.centro[1], bx = x, by = y;
   for (let i = 0; i < 20; i++) {
@@ -142,18 +150,33 @@ function daSala(sala) {
   return lista;
 }
 
+// ---------- Casas: cada jogador tem a sua e só entra na dos outros se for convidado ----------
+const crypto = require('crypto');
+// O nome da sala da casa é um código gerado a partir do id secreto do dono, então ninguém descobre o id
+const salaDeCasa = (id) => 'casa:' + crypto.createHash('sha256').update(String(id)).digest('hex').slice(0, 24);
+const priv = {}; // dados que nunca vão para os outros jogadores: id do dono da casa e de onde ele veio
+const convites = {}; // id do convite -> { de, dono, para, expira }
+
+function irParaCasa(j, sala) {
+  const p = priv[j.id] || (priv[j.id] = {});
+  if (!j.sala.startsWith('casa:')) p.antes = { sala: j.sala, x: j.x, y: j.y };
+  trocarSala(j, { sala, x: SALAS.casa.spawn[0], y: SALAS.casa.spawn[1] });
+}
+
 function trocarSala(j, destino) {
   const s = io.sockets.sockets.get(j.id);
   if (!s) return;
   s.leave(j.sala);
   io.to(j.sala).emit('jogadorSaiu', j.id);
+  if (destino.sala === '@voltar') destino = (priv[j.id] && priv[j.id].antes) || { sala: 'vila', x: 448, y: 800 };
   j.sala = destino.sala;
   j.x = j.destinoX = destino.x;
   j.y = j.destinoY = destino.y;
   j.porta = null;
   s.join(j.sala);
   s.to(j.sala).emit('jogadorEntrou', j);
-  s.emit('trocouSala', { sala: j.sala, jogadores: daSala(j.sala) });
+  const pj = priv[j.id];
+  s.emit('trocouSala', { sala: j.sala.split(':')[0], jogadores: daSala(j.sala), minha: !!(pj && pj.donoId) && j.sala === salaDeCasa(pj.donoId) });
 }
 
 // ---------- Jogos online (sinuca e ludo): salas com código e aleatório ----------
@@ -233,13 +256,53 @@ io.on('connection', (socket) => {
     io.to(j.sala).emit('perfilAtualizado', { id: j.id, nome: j.nome, cor: j.cor, roupa: j.roupa });
   });
 
+  // Ir para a minha casa (o id secreto fica guardado no navegador de cada jogador)
+  socket.on('irCasa', (d) => {
+    const id = String((d && d.dono) || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 40);
+    if (id.length < 8) return;
+    const p = priv[socket.id] || (priv[socket.id] = {});
+    p.donoId = id;
+    if (j.sala === salaDeCasa(id)) return;
+    irParaCasa(j, salaDeCasa(id));
+  });
+
+  // Quem está online (para o dono da casa escolher quem convidar)
+  socket.on('listarJogadores', () => {
+    const lista = [];
+    for (const id in jogadores) if (id !== socket.id) lista.push({ id, nome: jogadores[id].nome });
+    socket.emit('listaJogadores', lista);
+  });
+
+  // Convidar: só de dentro da própria casa
+  socket.on('convidar', (d) => {
+    const p = priv[socket.id];
+    if (!p || !p.donoId || j.sala !== salaDeCasa(p.donoId)) { socket.emit('avisoCasa', 'Você só pode convidar de dentro da sua casa.'); return; }
+    const alvo = d && jogadores[d.para];
+    if (!alvo || alvo.id === socket.id) return;
+    const cid = Math.random().toString(36).slice(2, 10);
+    convites[cid] = { de: socket.id, dono: p.donoId, para: alvo.id, expira: Date.now() + 60000 };
+    io.to(alvo.id).emit('convite', { id: cid, de: j.nome });
+    socket.emit('avisoCasa', 'Convite enviado para ' + alvo.nome + '.');
+  });
+
+  // Aceitar o convite: só vale por 1 minuto e se o dono ainda estiver na casa
+  socket.on('aceitarConvite', (d) => {
+    const c = d && convites[d.id];
+    if (!c || c.para !== socket.id || c.expira < Date.now()) { socket.emit('avisoCasa', 'Esse convite expirou.'); return; }
+    delete convites[d.id];
+    const dono = jogadores[c.de];
+    if (!dono || dono.sala !== salaDeCasa(c.dono)) { socket.emit('avisoCasa', 'O dono da casa não está mais lá.'); return; }
+    irParaCasa(j, salaDeCasa(c.dono));
+    io.to(c.de).emit('avisoCasa', j.nome + ' entrou na sua casa.');
+  });
+
   socket.on('vestir', (roupa) => {
     j.roupa = limparRoupa(roupa);
     io.to(j.sala).emit('perfilAtualizado', { id: j.id, nome: j.nome, cor: j.cor, roupa: j.roupa });
   });
 
   socket.on('andarPara', (d) => {
-    const porta = d.porta && PORTAS[j.sala][d.porta];
+    const porta = d.porta && (PORTAS[j.sala.split(':')[0]] || {})[d.porta];
     if (porta) {
       j.destinoX = porta.ponto[0];
       j.destinoY = porta.ponto[1];
@@ -310,6 +373,7 @@ io.on('connection', (socket) => {
   socket.on('disconnect', () => {
     sairDoJogo(socket);
     delete jogadores[socket.id];
+    delete priv[socket.id];
     io.to(j.sala).emit('jogadorSaiu', socket.id);
   });
 });
