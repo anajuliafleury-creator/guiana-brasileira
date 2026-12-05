@@ -63,12 +63,12 @@ const ctx = tela.getContext('2d');
 
 // Cada lugar: imagem, tamanho da tela, recorte da imagem e rótulo opcional
 const SALAS = {
-  vila: { img: 'image_7175d5d7.jpg', l: 896, a: 1200, corte: null, rotulo: ['→', 850, 900] },
-  vila2: { img: '1795789146655.jpg', l: 896, a: 1200, corte: null, rotulo: ['←', 45, 900] },
+  vila: { img: 'image_7175d5d7.jpg', l: 896, a: 1200, corte: null, rotulo: ['→', 845, 900, 'Vila 2'] },
+  vila2: { img: '1795789146655.jpg', l: 896, a: 1200, corte: null, rotulo: ['←', 50, 900, 'Praça'], rotulo2: ['↑', 470, 620, 'Cabana'] },
   rosa: { img: 'image_79224556.jpg', l: 896, a: 823, corte: [0, 257, 896, 823] },
   onca: { img: 'image_b13bcd14.jpg', l: 896, a: 657, corte: [0, 343, 896, 657] }
 };
-SALAS.pesca = { img: 'file_00000000e0e881f4898b3f254a435510.png', l: 900, a: 720, corte: null, rotulo: ['↓', 240, 700] };
+SALAS.pesca = { img: 'file_00000000e0e881f4898b3f254a435510.png', l: 900, a: 720, corte: null, rotulo: ['↓', 240, 650, 'Vila 2'] };
 SALAS.cabana = { img: 'Interna.CABANA.jpeg', l: 793, a: 633, corte: [55, 109, 793, 633] };
 SALAS.sotao = { img: 'Segundame.CABANA.jpeg', l: 848, a: 774, corte: null };
 SALAS.petshop = { img: 'interna.PETSHOP.png', l: 900, a: 672, corte: null };
@@ -80,13 +80,13 @@ for (const k in SALAS) { fundos[k] = new Image(); fundos[k].src = SALAS[k].img; 
 // Áreas clicáveis. 'porta' troca de lugar, 'jogo' abre um minijogo, 'ponto' é onde o personagem anda.
 const ALVOS = {
   vila: [
-    { porta: 'direita', x: 790, y: 700, l: 106, a: 450 },
+    { porta: 'direita', x: 799, y: 876, l: 92, a: 84 },
     { porta: 'rosa', x: 0, y: 390, l: 315, a: 280 },
     { porta: 'onca', x: 315, y: 345, l: 310, a: 305 },
     { porta: 'vishso', x: 625, y: 395, l: 271, a: 295 }
   ],
   vila2: [
-    { porta: 'esquerda', x: 0, y: 700, l: 100, a: 320 },
+    { porta: 'esquerda', x: 4, y: 876, l: 92, a: 84 },
     { porta: 'petshop', x: 0, y: 395, l: 320, a: 265 },
     { porta: 'lojax', x: 610, y: 400, l: 286, a: 290 }
   ],
@@ -102,8 +102,8 @@ const ALVOS = {
 };
 
 // Caminho do meio da segunda vila leva ao lago; a faixa de baixo do lago volta
-ALVOS.vila2.unshift({ porta: 'pesca', x: 340, y: 290, l: 260, a: 310 });
-ALVOS.pesca = [{ porta: 'cabana', x: 490, y: 290, l: 80, a: 100 }, { porta: 'sair', x: 0, y: 665, l: 500, a: 55 }];
+ALVOS.vila2.unshift({ porta: 'pesca', x: 340, y: 290, l: 260, a: 310, semContorno: true }, { porta: 'pesca', x: 424, y: 596, l: 92, a: 84 });
+ALVOS.pesca = [{ porta: 'cabana', x: 490, y: 290, l: 80, a: 100 }, { porta: 'sair', x: 194, y: 624, l: 92, a: 90 }];
 ALVOS.cabana = [{ porta: 'sotao', x: 385, y: 145, l: 75, a: 180 }, { porta: 'sair', x: 525, y: 203, l: 68, a: 110 }];
 ALVOS.sotao = [{ porta: 'sair', x: 370, y: 395, l: 130, a: 95 }];
 ALVOS.petshop = [{ porta: 'sair', x: 589, y: 105, l: 90, a: 152 }];
@@ -509,6 +509,189 @@ function desenharBoneco(j) {
   ctx.fillText(j.nome, j.x, j.y + 33 - 66 * s);
 }
 
+// Contorno branco em tudo que dá para clicar na cena atual (lojas, portas, escadas, máquinas...)
+function desenharPlaca(r) {
+  const cx = r[1], cy = r[2];
+  ctx.save();
+  // poste e sombra
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ctx.beginPath(); ctx.ellipse(cx, cy + 58, 16, 5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#6b4423';
+  ctx.fillRect(cx - 5, cy + 18, 10, 40);
+  // tábua de madeira
+  ctx.fillStyle = '#b8803a';
+  ctx.strokeStyle = '#4e2f12';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(cx - 46, cy - 24, 92, 46, 8); else ctx.rect(cx - 46, cy - 24, 92, 46);
+  ctx.fill();
+  ctx.stroke();
+  // veios e pregos
+  ctx.strokeStyle = 'rgba(78,47,18,0.35)';
+  ctx.lineWidth = 1.5;
+  [-10, 2, 14].forEach((dy) => { ctx.beginPath(); ctx.moveTo(cx - 40, cy + dy); ctx.lineTo(cx + 40, cy + dy + 2); ctx.stroke(); });
+  ctx.fillStyle = '#3a2410';
+  [[-38, -16], [38, -16], [-38, 14], [38, 14]].forEach((p) => { ctx.beginPath(); ctx.arc(cx + p[0], cy + p[1], 2, 0, Math.PI * 2); ctx.fill(); });
+  // seta e nome do lugar
+  ctx.fillStyle = '#fff8e0';
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 22px Arial';
+  ctx.fillText(r[0], cx, cy + 2);
+  ctx.font = 'bold 12px Arial';
+  ctx.fillText(r[3] || '', cx, cy + 17);
+  ctx.restore();
+}
+
+function destacarClicaveis() {
+  const lista = ALVOS[sala] || [];
+  const pulso = 0.65 + 0.35 * Math.sin(Date.now() / 350);
+  ctx.save();
+  ctx.setLineDash([]);
+  lista.forEach((a) => {
+    if (a.semContorno) return;
+    const rx = a.x + 2, ry = a.y + 2, rw = a.l - 4, rh = a.a - 4;
+    [[6, 'rgba(0,0,0,0.35)'], [3, 'rgba(255,255,255,' + pulso + ')']].forEach((traco) => {
+      ctx.lineWidth = traco[0];
+      ctx.strokeStyle = traco[1];
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(rx, ry, rw, rh, 10); else ctx.rect(rx, ry, rw, rh);
+      ctx.stroke();
+    });
+  });
+  ctx.restore();
+}
+
+// Boneco com as roupas ajustadas ao corpo: braços por cima da roupa, mangas, barra do vestido e saia na cintura
+function desenharBonecoV2(j) {
+  const agora = Date.now();
+  const mexe = j.ox !== undefined && Math.hypot(j.x - j.ox, j.y - j.oy) > 0.3;
+  j.ox = j.x; j.oy = j.y;
+  const passo = mexe ? Math.sin(agora / 90) : 0;
+  const bob = mexe ? Math.abs(Math.sin(agora / 90)) * 1.5 : 0;
+  const s = escalaProf(j.y);
+  const cor = j.cor || '#e9e9ee';
+  const claro = sombrear(cor, 0.22);
+  const escuro = sombrear(cor, -0.2);
+  const r = j.roupa || {};
+  const grad = (x0, x1) => {
+    const g2 = ctx.createLinearGradient(x0, 0, x1, 0);
+    g2.addColorStop(0, claro); g2.addColorStop(0.55, cor); g2.addColorStop(1, escuro);
+    return g2;
+  };
+  const tronco = () => {
+    ctx.beginPath();
+    ctx.moveTo(-11, -33); ctx.quadraticCurveTo(0, -38, 11, -33);
+    ctx.quadraticCurveTo(10, -24, 8.5, -15); ctx.lineTo(-8.5, -15);
+    ctx.quadraticCurveTo(-10, -24, -11, -33); ctx.closePath();
+  };
+  ctx.save();
+  ctx.translate(j.x, j.y + 33);
+  ctx.scale(s, s);
+  // sombra no chão
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  ctx.beginPath(); ctx.ellipse(0, 0, 13, 4, 0, 0, Math.PI * 2); ctx.fill();
+  // pernas, calça e sapatos (balançam ao andar)
+  [-1, 1].forEach((lado) => {
+    const mov = passo * lado * 3;
+    const cx = lado * 4 + mov * 0.4;
+    ctx.fillStyle = (r.pernas && r.pernas.f === 'calca') ? r.pernas.c : grad(cx - 4, cx + 4);
+    ctx.beginPath(); ctx.moveTo(cx - 4, -17); ctx.lineTo(cx + 4, -17); ctx.lineTo(cx + 3.5, -3); ctx.lineTo(cx - 3.5, -3); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = r.pes ? r.pes.c : grad(cx - 5, cx + 5);
+    ctx.beginPath(); ctx.ellipse(cx + mov * 0.3, -2, 5, 2.6, 0, 0, Math.PI * 2); ctx.fill();
+    if (r.pes && r.pes.f === 'bota') ctx.fillRect(cx - 3.9, -11, 7.8, 9);
+  });
+  ctx.translate(0, -bob);
+  // tronco
+  ctx.fillStyle = grad(-12, 12);
+  tronco(); ctx.fill();
+  // roupas do corpo
+  if (r.vestido) {
+    ctx.fillStyle = r.vestido.c;
+    ctx.beginPath();
+    ctx.moveTo(-11, -33); ctx.quadraticCurveTo(0, -38, 11, -33);
+    ctx.quadraticCurveTo(10.5, -26, 8.5, -19); ctx.lineTo(15, -7);
+    ctx.quadraticCurveTo(0, -4, -15, -7); ctx.lineTo(-8.5, -19);
+    ctx.quadraticCurveTo(-10.5, -26, -11, -33); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.2)'; ctx.fillRect(-8, -31, 3.5, 20);
+    ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.fillRect(-8.6, -20, 17.2, 2);
+    if (r.vestido.f === 'vestidoBol') {
+      ctx.fillStyle = '#ffffff';
+      [[-5, -27], [4, -23], [-2, -14], [8, -10], [-9, -10]].forEach((p) => { ctx.beginPath(); ctx.arc(p[0], p[1], 1.6, 0, Math.PI * 2); ctx.fill(); });
+    }
+  } else {
+    if (r.torso) {
+      ctx.fillStyle = r.torso.c; tronco(); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.2)'; ctx.fillRect(-8, -32, 3.5, 15);
+      ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.fillRect(-8.5, -17, 17, 2);
+    }
+    if (r.pernas && r.pernas.f === 'calca') {
+      ctx.fillStyle = sombrear(r.pernas.c, -0.2); ctx.fillRect(-8.7, -17.5, 17.4, 3);
+    }
+    if (r.pernas && r.pernas.f === 'saia') {
+      ctx.fillStyle = r.pernas.c;
+      ctx.beginPath(); ctx.moveTo(-9, -19); ctx.lineTo(9, -19); ctx.lineTo(15, -8); ctx.quadraticCurveTo(0, -5, -15, -8); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.fillRect(-9, -19, 18, 2.5);
+    }
+  }
+  // lenço e colar
+  if (r.pescoco && r.pescoco.f === 'lenco') {
+    ctx.fillStyle = r.pescoco.c;
+    ctx.beginPath(); ctx.ellipse(0, -33, 10, 3.6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillRect(2, -33, 4.5, 9);
+  }
+  if (r.pescoco && r.pescoco.f === 'colar') {
+    ctx.strokeStyle = '#c9a23a'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(0, -35, 6, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+    ctx.fillStyle = r.pescoco.c; ctx.beginPath(); ctx.arc(0, -29, 2.2, 0, Math.PI * 2); ctx.fill();
+  }
+  // braços por cima da roupa, com manga curta na blusa
+  [-1, 1].forEach((lado) => {
+    ctx.save();
+    ctx.translate(lado * 11, -32);
+    ctx.rotate(lado * 0.12 - passo * lado * 0.5);
+    ctx.lineCap = 'round'; ctx.lineWidth = 5.5;
+    ctx.strokeStyle = lado < 0 ? claro : escuro;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 14); ctx.stroke();
+    if (r.torso && !r.vestido) {
+      ctx.strokeStyle = r.torso.c; ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.moveTo(0, -1); ctx.lineTo(0, 8); ctx.stroke();
+    }
+    ctx.restore();
+  });
+  // bolsa pendurada no ombro esquerdo
+  if (r.mao) {
+    ctx.strokeStyle = r.mao.c; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(-10, -33); ctx.lineTo(-17, -20); ctx.stroke();
+    ctx.fillStyle = r.mao.c; ctx.fillRect(-23, -20, 11, 9);
+    ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(-23, -20, 11, 3);
+  }
+  // cabeça: esfera lisa com brilho
+  const gh = ctx.createRadialGradient(-4, -48, 2, 0, -44, 13);
+  gh.addColorStop(0, claro); gh.addColorStop(0.6, cor); gh.addColorStop(1, escuro);
+  ctx.fillStyle = gh;
+  ctx.beginPath(); ctx.arc(0, -44, 11.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.3)';
+  ctx.beginPath(); ctx.ellipse(-4.5, -49, 3.2, 2, -0.5, 0, Math.PI * 2); ctx.fill();
+  // chapéu e óculos
+  if (r.cabeca) desenharChapeu(r.cabeca);
+  if (r.rosto) {
+    ctx.fillStyle = 'rgba(20,20,30,0.9)';
+    ctx.beginPath(); ctx.arc(-4.2, -43, 3.8, 0, Math.PI * 2); ctx.arc(4.2, -43, 3.8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillRect(-1, -44, 2, 1.2);
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.beginPath(); ctx.arc(-5.4, -44.2, 1, 0, Math.PI * 2); ctx.arc(3, -44.2, 1, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+  // nome acima da cabeça
+  ctx.fillStyle = '#fff';
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 4;
+  ctx.font = 'bold 16px Arial';
+  ctx.textAlign = 'center';
+  ctx.strokeText(j.nome, j.x, j.y + 33 - 66 * s);
+  ctx.fillText(j.nome, j.x, j.y + 33 - 66 * s);
+}
+
 function desenhar() {
   const S = SALAS[sala];
   const f = fundos[sala];
@@ -526,12 +709,14 @@ function desenhar() {
     ctx.strokeStyle = '#1e2b37';
     ctx.lineWidth = 6;
     ctx.fillStyle = '#fff';
-    ctx.strokeText(S.rotulo[0], S.rotulo[1], S.rotulo[2]);
-    ctx.fillText(S.rotulo[0], S.rotulo[1], S.rotulo[2]);
+    desenharPlaca(S.rotulo);
+    if (S.rotulo2) desenharPlaca(S.rotulo2);
+    // (a plaquinha foi desenhada acima)
   }
+  destacarClicaveis();
   Object.values(jogadores)
     .sort((a, b) => a.y - b.y)
-    .forEach(desenharBoneco);
+    .forEach(desenharBonecoV2);
   requestAnimationFrame(desenhar);
 }
 desenhar();
