@@ -296,6 +296,14 @@ io.on('connection', (socket) => {
     io.to(c.de).emit('avisoCasa', j.nome + ' entrou na sua casa.');
   });
 
+  // Viagem pelo mapa: só para lugares da lista (a casa tem o seu próprio evento, irCasa)
+  const DESTINOS = { vila: [448, 800], vila2: [448, 850], pesca: [240, 600] };
+  socket.on('irPara', (nome) => {
+    if (!Object.prototype.hasOwnProperty.call(DESTINOS, nome) || j.sala === nome) return;
+    const d = DESTINOS[nome];
+    trocarSala(j, { sala: nome, x: d[0], y: d[1] });
+  });
+
   socket.on('vestir', (roupa) => {
     j.roupa = limparRoupa(roupa);
     io.to(j.sala).emit('perfilAtualizado', { id: j.id, nome: j.nome, cor: j.cor, roupa: j.roupa });
