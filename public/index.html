@@ -86,6 +86,7 @@
 
 <script src="/socket.io/socket.io.js"></script>
 <script src="minijogos.js"></script>
+<script src="loja2.js"></script>
 <script src="armario.js"></script>
 <script src="lanchonete.js"></script>
 <script>
@@ -339,7 +340,8 @@ function sombrear(cor, k) {
 }
 
 // Chapéus e gorros comprados na Nossa Rosa
-function desenharChapeu(it) {
+function desenharChapeu(it, ctx2) {
+  const ctx = ctx2 || tela.getContext('2d');
   const c = it.c || '#e74c3c';
   if (it.f === 'chapeu') {
     ctx.fillStyle = c;
@@ -706,6 +708,7 @@ function desenharBonecoV2(j) {
     ctx.fillStyle = r.pes ? r.pes.c : grad(cx - 5, cx + 5);
     ctx.beginPath(); ctx.ellipse(cx + mov * 0.3, -2, 5, 2.6, 0, 0, Math.PI * 2); ctx.fill();
     if (r.pes && r.pes.f === 'bota') ctx.fillRect(cx - 3.9, -11, 7.8, 9);
+    if (r.pernas && r.pernas.f === 'shorts') { ctx.fillStyle = r.pernas.c; ctx.fillRect(cx - 4.3, -17.5, 8.6, 8); }
   });
   ctx.translate(0, -bob);
   // tronco
@@ -759,9 +762,9 @@ function desenharBonecoV2(j) {
     ctx.lineCap = 'round'; ctx.lineWidth = 5.5;
     ctx.strokeStyle = lado < 0 ? claro : escuro;
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 14); ctx.stroke();
-    if (r.torso && !r.vestido) {
+    if (r.torso && r.torso.f !== 'regata' && !r.vestido) {
       ctx.strokeStyle = r.torso.c; ctx.lineWidth = 7;
-      ctx.beginPath(); ctx.moveTo(0, -1); ctx.lineTo(0, 8); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, -1); ctx.lineTo(0, r.torso.f === 'moletom' ? 14 : 8); ctx.stroke();
     }
     ctx.restore();
   });
