@@ -76,9 +76,9 @@ SALAS.lojax = {
 
 // Casa de cada jogador (desenho de 800 x 600): cada jogador tem a sua, numa sala só dele
 SALAS.casa = {
-  poligono: [[60, 250], [740, 250], [780, 560], [20, 560]],
-  centro: [400, 420],
-  spawn: [400, 470]
+  poligono: [[230, 621], [586, 621], [684, 660], [711, 697], [574, 742], [410, 752], [246, 742], [102, 697], [127, 660]],
+  centro: [410, 690],
+  spawn: [410, 705]
 };
 
 // Portas: ponto onde o jogador chega e para onde ele vai
@@ -106,7 +106,7 @@ PORTAS.vila.vishso = { ponto: [715, 725], destino: { sala: 'vishso', x: 498, y: 
 PORTAS.vishso = { sair: { ponto: [627, 215], destino: { sala: 'vila', x: 715, y: 735 } } };
 PORTAS.vila2.lojax = { ponto: [718, 715], destino: { sala: 'lojax', x: 458, y: 368 } };
 PORTAS.lojax = { sair: { ponto: [362, 238], destino: { sala: 'vila2', x: 718, y: 725 } } };
-PORTAS.casa = { sair: { ponto: [605, 275], destino: { sala: '@voltar' } } };
+PORTAS.casa = { sair: { ponto: [402, 660], destino: { sala: '@voltar' } } };
 
 // Móveis onde o personagem não pode pisar: [x1, y1, x2, y2]
 SALAS.onca.obst = [[80, 350, 245, 470], [635, 362, 750, 470]];
@@ -157,6 +157,17 @@ const salaDeCasa = (id) => 'casa:' + crypto.createHash('sha256').update(String(i
 const priv = {}; // dados que nunca vão para os outros jogadores: id do dono da casa e de onde ele veio
 const convites = {}; // id do convite -> { de, dono, para, expira }
 
+// Móveis colocados em cada casa (só posição e tipo; o dono envia a lista quando entra e quando muda)
+const moveisPorCasa = {};
+function limparMoveis(lista) {
+  if (!Array.isArray(lista)) return [];
+  return lista.slice(0, 40).map((m) => ({
+    tipo: String((m && m.tipo) || '').replace(/[^A-Za-z]/g, '').slice(0, 12),
+    x: Math.max(0, Math.min(800, Number(m && m.x) || 0)),
+    y: Math.max(0, Math.min(900, Number(m && m.y) || 0))
+  })).filter((m) => m.tipo);
+}
+
 function irParaCasa(j, sala) {
   const p = priv[j.id] || (priv[j.id] = {});
   if (!j.sala.startsWith('casa:')) p.antes = { sala: j.sala, x: j.x, y: j.y };
@@ -177,6 +188,7 @@ function trocarSala(j, destino) {
   s.to(j.sala).emit('jogadorEntrou', j);
   const pj = priv[j.id];
   s.emit('trocouSala', { sala: j.sala.split(':')[0], jogadores: daSala(j.sala), minha: !!(pj && pj.donoId) && j.sala === salaDeCasa(pj.donoId) });
+  if (j.sala.startsWith('casa:')) s.emit('moveisCasa', moveisPorCasa[j.sala] || []);
 }
 
 // ---------- Jogos online (sinuca e ludo): salas com código e aleatório ----------
@@ -302,6 +314,14 @@ io.on('connection', (socket) => {
     if (!Object.prototype.hasOwnProperty.call(DESTINOS, nome) || j.sala === nome) return;
     const d = DESTINOS[nome];
     trocarSala(j, { sala: nome, x: d[0], y: d[1] });
+  });
+
+  // Móveis da casa: só o dono, de dentro da própria casa, muda a lista; todos na casa recebem
+  socket.on('moveisCasa', (lista) => {
+    const p = priv[socket.id];
+    if (!p || !p.donoId || j.sala !== salaDeCasa(p.donoId)) return;
+    moveisPorCasa[j.sala] = limparMoveis(lista);
+    io.to(j.sala).emit('moveisCasa', moveisPorCasa[j.sala]);
   });
 
   socket.on('vestir', (roupa) => {
