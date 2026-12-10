@@ -89,6 +89,7 @@
 <script src="loja2.js"></script>
 <script src="armario.js"></script>
 <script src="lanchonete.js"></script>
+<script src="moveis.js"></script>
 <script>
 const socket = io();
 const tela = document.getElementById('tela');
@@ -215,6 +216,7 @@ btnConvidar.onclick = () => { socket.emit('listarJogadores'); };
 socket.on('trocouSala', (d) => {
   trocarLugar(d.sala, d.jogadores);
   btnConvidar.style.display = d.minha ? 'block' : 'none';
+  if (window.aoTrocarSala) window.aoTrocarSala(d);
   painelConvite.style.display = 'none';
 });
 socket.on('avisoCasa', avisar);
@@ -281,6 +283,12 @@ document.getElementById('nome').onkeydown = (e) => { if (e.key === 'Enter') docu
 
 // Clique (ou toque) para andar
 tela.addEventListener('click', (e) => {
+  // Colocando um móvel na casa: o toque escolhe o lugar do móvel (não anda)
+  if (window.colocandoMovel) {
+    const r0 = tela.getBoundingClientRect();
+    window.colocarMovelEm((e.clientX - r0.left) * (tela.width / r0.width), (e.clientY - r0.top) * (tela.height / r0.height));
+    return;
+  }
   const r = tela.getBoundingClientRect();
   const x = (e.clientX - r.left) * (tela.width / r.width);
   const y = (e.clientY - r.top) * (tela.height / r.height);
@@ -920,6 +928,7 @@ function desenhar() {
     // (a plaquinha foi desenhada acima)
   }
   if (sala === 'casa' && !(f.complete && f.naturalWidth)) desenharCasaPadrao();
+  if (sala === 'casa' && window.desenharMoveisCasa) window.desenharMoveisCasa(ctx, window.MOVEIS_VISIVEIS || []);
   // (contornos brancos removidos)
   Object.values(jogadores)
     .sort((a, b) => a.y - b.y)
@@ -929,4 +938,4 @@ function desenhar() {
 desenhar();
 </script>
 </body>
-</html>
+  </html>
