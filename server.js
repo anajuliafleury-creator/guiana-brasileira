@@ -164,7 +164,8 @@ function limparMoveis(lista) {
   return lista.slice(0, 40).map((m) => ({
     tipo: String((m && m.tipo) || '').replace(/[^A-Za-z]/g, '').slice(0, 12),
     x: Math.max(0, Math.min(800, Number(m && m.x) || 0)),
-    y: Math.max(0, Math.min(900, Number(m && m.y) || 0))
+    y: Math.max(0, Math.min(900, Number(m && m.y) || 0)),
+    esp: m && m.esp ? 1 : 0
   })).filter((m) => m.tipo);
 }
 
