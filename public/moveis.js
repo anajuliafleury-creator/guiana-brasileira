@@ -17,21 +17,105 @@
   };
   const ORDEM = Object.keys(MOVEIS);
   window.MOVEIS = MOVEIS;
+
+  // ---- Animais de estimação: as fotos ficam na pasta public e o jogo tira o fundo bege delas ----
+  const PRECO_PET = 100;
+  const PETS = {
+    tamandua: {
+      arq: 'A.jpeg', nome: 'A', especie: 'Tamanduá-bandeira',
+      pers: 'É um bichinho muito curioso e esperto. Gosta de atenção e ama formigas.',
+      fatos: [
+        'O tamanduá-bandeira de verdade vive em campos e florestas da América do Sul e Central e pode passar de 2 metros de comprimento, contando a cauda.',
+        'Ele não tem dentes! Captura formigas e cupins com uma língua pegajosa de até 60 cm, que entra e sai cerca de 150 vezes por minuto.',
+        'Pode comer até 30 mil formigas e cupins em um único dia.',
+        'A cauda peluda funciona como um cobertor: ele se cobre com ela para dormir.',
+        'Os filhotes viajam nas costas da mãe durante vários meses.'
+      ]
+    },
+    arara: {
+      arq: 'BLUE.jpeg', nome: 'Blue', especie: 'Arara-azul',
+      pers: 'É um bichinho que ama aprontar e pregar peças, muito inteligente e ama castanhas.',
+      fatos: [
+        'A arara-azul-grande é a maior arara do mundo: mede cerca de 1 metro e abre as asas até 1,3 metro.',
+        'Vive no Pantanal, no Cerrado e na Amazônia, e pode passar dos 50 anos de vida.',
+        'O bico é tão forte que quebra castanhas e coquinhos duríssimos de palmeiras, como o acuri e a bocaiuva.',
+        'Os casais costumam ficar juntos a vida inteira.',
+        'Hoje é uma espécie ameaçada de extinção e protegida por projetos de conservação no Brasil.'
+      ]
+    },
+    onca: {
+      arq: 'Dona.jpeg', nome: 'Dona', especie: 'Onça-pintada',
+      pers: 'É um bichinho que se estressa rápido e ama brincar de lutinha. É estratégica e ama carne vermelha.',
+      fatos: [
+        'A onça-pintada é o maior felino das Américas: chega a 1,8 metro de corpo, sem contar a cauda, e a mais de 100 kg.',
+        'Tem uma das mordidas mais fortes entre os felinos e consegue até perfurar cascos de tartaruga.',
+        'Ao contrário de muitos gatos, adora água: nada muito bem e caça até jacarés e capivaras.',
+        'As manchas em forma de rosetas, com pintinhas dentro, são únicas em cada onça, como uma impressão digital.',
+        'Vive sozinha, caça de tocaia e precisa de proteção no Pantanal, na Amazônia e em outras florestas.'
+      ]
+    }
+  };
+  MOVEIS.tamandua = { nome: 'A (tamanduá)', preco: PRECO_PET, w: 55, h: 82, pet: true };
+  MOVEIS.arara = { nome: 'Blue (arara-azul)', preco: PRECO_PET, w: 55, h: 82, pet: true };
+  MOVEIS.onca = { nome: 'Dona (onça-pintada)', preco: PRECO_PET, w: 55, h: 82, pet: true };
+  const POSICOES_PETS = [[300, 700], [410, 728], [520, 700]];
+
+  // Tira o fundo bege da foto: pinta de transparente só o que está ligado às bordas
+  function recortarFundo(img) {
+    const W0 = 240, H0 = Math.round(img.naturalHeight * W0 / img.naturalWidth);
+    const cv = document.createElement('canvas');
+    cv.width = W0;
+    cv.height = H0;
+    const g = cv.getContext('2d');
+    g.drawImage(img, 0, 0, W0, H0);
+    const d = g.getImageData(0, 0, W0, H0);
+    const px = d.data;
+    const ref = [px[0], px[1], px[2]];
+    const perto = (i) => Math.abs(px[i] - ref[0]) + Math.abs(px[i + 1] - ref[1]) + Math.abs(px[i + 2] - ref[2]) < 45;
+    const visto = new Uint8Array(W0 * H0);
+    const pilha = [];
+    [[0, 0], [W0 - 1, 0], [0, H0 - 1], [W0 - 1, H0 - 1]].forEach((p) => { const k = p[1] * W0 + p[0]; visto[k] = 1; pilha.push(k); });
+    while (pilha.length) {
+      const k = pilha.pop();
+      if (!perto(k * 4)) continue;
+      px[k * 4 + 3] = 0;
+      const x = k % W0, y = (k - x) / W0;
+      if (x > 0 && !visto[k - 1]) { visto[k - 1] = 1; pilha.push(k - 1); }
+      if (x < W0 - 1 && !visto[k + 1]) { visto[k + 1] = 1; pilha.push(k + 1); }
+      if (y > 0 && !visto[k - W0]) { visto[k - W0] = 1; pilha.push(k - W0); }
+      if (y < H0 - 1 && !visto[k + W0]) { visto[k + W0] = 1; pilha.push(k + W0); }
+    }
+    g.putImageData(d, 0, 0);
+    return cv;
+  }
+  function desenharPetSprite(c, tipo) {
+    const s = PETS[tipo] && PETS[tipo].spr;
+    if (!s) return;
+    const w = 110, h = (w * s.height) / s.width;
+    c.drawImage(s, -w / 2, -h + 6, w, h);
+  }
+  Object.keys(PETS).forEach((t) => {
+    const img = new Image();
+    img.onload = () => { PETS[t].spr = recortarFundo(img); };
+    img.src = PETS[t].arq;
+  });
   window.MOVEIS_VISIVEIS = [];
   window.colocandoMovel = null;
   window.estouNaMinhaCasa = false;
 
   // Desenha um móvel com o centro da base em (x, y)
-  function desenharMovel(c, tipo, x, y, e) {
+  function desenharMovel(c, tipo, x, y, e, esp) {
     const M = MOVEIS[tipo];
     if (!M) return;
     c.save();
     c.translate(x, y);
-    c.scale(e, e);
+    c.scale(esp ? -e : e, e);
     const R = (rx, ry, w, h, cor) => { c.fillStyle = cor; c.fillRect(rx, ry, w, h); };
     const E = (ex, ey, rx, ry, cor) => { c.fillStyle = cor; c.beginPath(); c.ellipse(ex, ey, rx, ry, 0, 0, Math.PI * 2); c.fill(); };
     if (tipo !== 'tapete') E(0, 0, M.w, 7, 'rgba(0,0,0,0.22)');
-    if (tipo === 'cadeira') {
+    if (M.pet) {
+      desenharPetSprite(c, tipo);
+    } else if (tipo === 'cadeira') {
       R(-15, -62, 30, 4, '#6b4423'); R(-15, -62, 4, 34, '#6b4423'); R(11, -62, 4, 34, '#6b4423');
       R(-11, -52, 22, 4, '#8a5a2b'); R(-11, -44, 22, 4, '#8a5a2b');
       R(-17, -30, 34, 8, '#a56f3a'); R(-15, -22, 4, 22, '#6b4423'); R(11, -22, 4, 22, '#6b4423');
@@ -77,6 +161,23 @@
   window.desenharMovel = desenharMovel;
 
   // Desenha os móveis da casa (tapetes primeiro, o resto do fundo para a frente)
+  // Quanto mais para a frente (embaixo) no chão de pedra, maior o móvel: respeita a profundidade da imagem
+  function escalaCasa(y) {
+    const t = Math.max(0, Math.min(1, (y - 621) / 131));
+    return 0.72 + 0.5 * t;
+  }
+  // Lista de móveis para desenhar junto com os personagens, na ordem certa de profundidade
+  window.moveisParaDesenhar = function (lista) {
+    return lista.map((m) => ({
+      y: m.tipo === 'tapete' ? -1000 : m.y,
+      f: (c) => {
+        const pet = MOVEIS[m.tipo] && MOVEIS[m.tipo].pet;
+        const bob = pet ? Math.sin(Date.now() / 280 + m.x) * 2 : 0;
+        desenharMovel(c, m.tipo, m.x, m.y + bob, escalaCasa(m.y), m.esp);
+      }
+    })).sort((a, b) => a.y - b.y);
+  };
+
   window.desenharMoveisCasa = function (c, lista) {
     const ordenada = lista.slice().sort((a, b) => ((a.tipo === 'tapete' ? -1000 : a.y) - (b.tipo === 'tapete' ? -1000 : b.y)));
     ordenada.forEach((m) => desenharMovel(c, m.tipo, m.x, m.y, 1));
@@ -102,13 +203,33 @@
     localStorage.setItem('moveisCasa', JSON.stringify(lista));
   }
   function colocadas() {
-    return lerUnidades().filter((u) => u.x !== undefined).map((u) => ({ tipo: u.tipo, x: u.x, y: u.y }));
+    return lerUnidades().filter((u) => u.x !== undefined).map((u) => ({ tipo: u.tipo, x: u.x, y: u.y, esp: u.esp ? 1 : 0 }));
   }
   function enviarMoveis() {
     window.MOVEIS_VISIVEIS = colocadas();
     socket.emit('moveisCasa', colocadas());
   }
   const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+  // Chão de pedra da casa: o móvel só pode ficar dentro dele
+  const CHAO = [[230, 621], [586, 621], [684, 660], [711, 697], [574, 742], [410, 752], [246, 742], [102, 697], [127, 660]];
+  function dentroPoly(x, y) {
+    let d = false;
+    for (let i = 0, k = CHAO.length - 1; i < CHAO.length; k = i++) {
+      const xi = CHAO[i][0], yi = CHAO[i][1], xk = CHAO[k][0], yk = CHAO[k][1];
+      if ((yi > y) !== (yk > y) && x < ((xk - xi) * (y - yi)) / (yk - yi) + xi) d = !d;
+    }
+    return d;
+  }
+  function dentroDoChao(x, y) {
+    if (dentroPoly(x, y)) return [x, y];
+    let ax = 410, ay = 690, bx = x, by = y;
+    for (let i = 0; i < 20; i++) {
+      const mx = (ax + bx) / 2, my = (ay + by) / 2;
+      if (dentroPoly(mx, my)) { ax = mx; ay = my; } else { bx = mx; by = my; }
+    }
+    return [ax, ay];
+  }
 
   // Toque no chão da casa: coloca o móvel escolhido ali
   window.colocarMovelEm = function (x, y) {
@@ -117,8 +238,9 @@
     window.colocandoMovel = null;
     if (!u) return;
     if (!window.estouNaMinhaCasa || sala !== 'casa') { avisar('Vá para a sua casa para colocar móveis.'); return; }
-    u.x = Math.max(130, Math.min(670, Math.round(x)));
-    u.y = Math.max(628, Math.min(745, Math.round(y)));
+    const pt = dentroDoChao(x, y);
+    u.x = Math.round(pt[0]);
+    u.y = Math.round(pt[1]);
     salvarUnidades(lista);
     enviarMoveis();
     avisar('Móvel colocado!');
@@ -204,6 +326,104 @@
     return () => {};
   };
 
+  // ---- Pet Shop: um bichinho por página, com a descrição e a etiqueta de preço ----
+  window.JOGOS.animais = function (el) {
+    document.getElementById('jtitulo').textContent = 'Pet Shop';
+    const ORDEM_PETS = ['tamandua', 'arara', 'onca'];
+    const lerNum = (k) => Number(localStorage.getItem(k) || 0);
+    const saldo = () => lerNum('corridaMoedas') + lerNum('pescaMoedas') + lerNum('lanchoneteMoedas') - lerNum('lojaGasto');
+    let pag = 0, aviso = '';
+    const livro = document.createElement('div');
+    livro.style.cssText = 'max-width:400px;margin:0 auto;background:#2e86de;border-radius:14px;padding:10px;box-shadow:0 6px 18px rgba(0,0,0,.5)';
+    const moedasEl = document.createElement('div');
+    moedasEl.style.cssText = 'color:#fff;font-weight:bold;text-align:right;margin-bottom:8px;font-size:15px';
+    const folha = document.createElement('div');
+    folha.style.cssText = 'background:#fffaf0;color:#2b2b2b;border-radius:8px;padding:12px';
+    const rodape = document.createElement('div');
+    rodape.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin-top:10px;color:#fff;font-weight:bold;font-size:14px';
+    function botao(texto, f) {
+      const b = document.createElement('button');
+      b.textContent = texto;
+      b.style.cssText = 'padding:9px 14px;border:0;border-radius:8px;font-weight:bold;cursor:pointer;background:#f1c40f';
+      b.onclick = f;
+      return b;
+    }
+    function comprar(tipo) {
+      const lista = lerUnidades();
+      if (lista.some((u) => u.tipo === tipo) || saldo() < PRECO_PET) return;
+      localStorage.setItem('lojaGasto', lerNum('lojaGasto') + PRECO_PET);
+      const pos = POSICOES_PETS[ORDEM_PETS.indexOf(tipo)];
+      lista.push({ id: novoId(), tipo, x: pos[0], y: pos[1] });
+      salvarUnidades(lista);
+      aviso = 'Você comprou ' + PETS[tipo].nome + '! Ele já está na sua casa.';
+      desenhar();
+    }
+    function desenhar() {
+      const tipo = ORDEM_PETS[pag];
+      const P = PETS[tipo];
+      const tem = lerUnidades().some((u) => u.tipo === tipo);
+      const falta = PRECO_PET - saldo();
+      moedasEl.textContent = 'Suas moedas: 🪙 ' + saldo();
+      folha.textContent = '';
+      const tit = document.createElement('div');
+      tit.textContent = P.nome;
+      tit.style.cssText = 'font-size:24px;font-weight:bold;color:#1f618d;text-align:center;font-family:Georgia,serif';
+      const esp = document.createElement('div');
+      esp.textContent = P.especie;
+      esp.style.cssText = 'text-align:center;font-size:13px;color:#6d6d6d;margin-bottom:8px';
+      const linha = document.createElement('div');
+      linha.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:8px';
+      const cv = document.createElement('canvas');
+      cv.width = 230;
+      cv.height = 200;
+      cv.style.cssText = 'flex:0 1 230px;min-width:0;max-width:64%;border-radius:10px';
+      preview(cv, tipo, 30);
+      const tag = document.createElement('button');
+      tag.disabled = tem || falta > 0;
+      tag.style.cssText = 'position:relative;flex:0 0 auto;width:100px;padding:14px 6px 14px 24px;border:0;color:#2b2b2b;font-weight:bold;font-size:15px;line-height:1.35;text-align:center;cursor:' + (tag.disabled ? 'default' : 'pointer') + ';background:' + (tem ? '#7dff9a' : falta > 0 ? '#dddddd' : '#ffd34d') + ';clip-path:polygon(20% 0, 100% 0, 100% 100%, 20% 100%, 0 50%)';
+      const furo = document.createElement('span');
+      furo.style.cssText = 'position:absolute;left:9px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#fffaf0';
+      const l1 = document.createElement('div');
+      l1.textContent = tem ? 'Na sua casa ✓' : falta > 0 ? 'Faltam ' + falta : 'Comprar';
+      const l2 = document.createElement('div');
+      l2.textContent = '🪙 ' + PRECO_PET;
+      l2.style.fontSize = '18px';
+      tag.append(furo, l1, l2);
+      tag.onclick = () => comprar(tipo);
+      linha.append(cv, tag);
+      const pers = document.createElement('div');
+      pers.textContent = P.pers;
+      pers.style.cssText = 'margin-top:10px;font-size:15px;font-weight:bold;line-height:1.35;text-align:center';
+      const voce = document.createElement('div');
+      voce.textContent = 'Você sabia?';
+      voce.style.cssText = 'margin-top:10px;font-weight:bold;color:#1f618d';
+      folha.append(tit, esp, linha, pers, voce);
+      P.fatos.forEach((f) => {
+        const li = document.createElement('div');
+        li.textContent = '• ' + f;
+        li.style.cssText = 'font-size:13px;line-height:1.35;margin-top:4px';
+        folha.appendChild(li);
+      });
+      const msg = document.createElement('div');
+      msg.textContent = aviso;
+      msg.style.cssText = 'margin-top:10px;text-align:center;font-size:13px;font-weight:bold;color:#1e8a3c';
+      folha.appendChild(msg);
+      anterior.disabled = pag === 0;
+      proxima.disabled = pag === ORDEM_PETS.length - 1;
+      anterior.style.opacity = pag === 0 ? '0.4' : '1';
+      proxima.style.opacity = pag === ORDEM_PETS.length - 1 ? '0.4' : '1';
+      indicador.textContent = 'Bichinho ' + (pag + 1) + ' de ' + ORDEM_PETS.length;
+    }
+    const anterior = botao('◀ Anterior', () => { pag--; aviso = ''; desenhar(); });
+    const proxima = botao('Próximo ▶', () => { pag++; aviso = ''; desenhar(); });
+    const indicador = document.createElement('div');
+    rodape.append(anterior, indicador, proxima);
+    livro.append(moedasEl, folha, rodape);
+    el.append(livro);
+    desenhar();
+    return () => {};
+  };
+
   // ---- Meus móveis (botão V, dentro da casa): colocar, mover e guardar ----
   window.JOGOS.meusmoveis = function (el) {
     document.getElementById('jtitulo').textContent = 'Meus móveis';
@@ -217,6 +437,14 @@
       window.colocandoMovel = u.id;
       fecharJogo();
       avisar('Toque no chão da casa para colocar: ' + MOVEIS[u.tipo].nome);
+    }
+    function girar(u) {
+      const lista = lerUnidades();
+      const m = lista.find((x) => x.id === u.id);
+      if (m) m.esp = m.esp ? 0 : 1;
+      salvarUnidades(lista);
+      enviarMoveis();
+      desenhar();
     }
     function guardar(u) {
       const lista = lerUnidades();
@@ -271,7 +499,7 @@
           b.onclick = f;
           return b;
         };
-        if (naCasa) botoes.append(mk('Mover', () => escolher(u), '#f1c40f'), mk('Guardar', () => guardar(u), '#dddddd'));
+        if (naCasa) botoes.append(mk('Mover', () => escolher(u), '#f1c40f'), mk('Girar', () => girar(u), '#a9dfbf'), mk('Guardar', () => guardar(u), '#dddddd'));
         else botoes.append(mk('Colocar', () => escolher(u), '#f1c40f'));
         info.append(nome, estado, botoes);
         card.append(cv, info);
@@ -294,6 +522,9 @@
   window.addEventListener('load', () => {
     NOMES.moveis = 'Loja de móveis';
     NOMES.meusmoveis = 'Meus móveis';
+    NOMES.animais = 'Pet Shop';
+    // Vidro com os animais do Pet Shop: abre o livro dos bichinhos
+    ALVOS.petshop.unshift({ jogo: 'animais', ponto: [300, 480], x: 130, y: 177, l: 175, a: 270 });
     // Móveis da loja Vish Sô: tocar em qualquer um abre o livro de móveis
     [
       { ponto: [215, 285], x: 85, y: 114, l: 150, a: 136 },
