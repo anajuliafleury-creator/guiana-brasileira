@@ -108,7 +108,7 @@ SALAS.sotao = { img: 'Segundame.CABANA.jpeg', l: 848, a: 774, corte: null };
 SALAS.petshop = { img: 'interna.PETSHOP.png', l: 900, a: 672, corte: null };
 SALAS.vishso = { img: 'interna.VISHSO.jpeg', l: 900, a: 604, corte: null };
 SALAS.lojax = { img: 'interna.X.jpeg', l: 900, a: 502, corte: null };
-SALAS.casa = { img: 'interna.CASA.jpeg', l: 800, a: 600, corte: null };
+SALAS.casa = { img: 'interna.CASA.jpeg', l: 800, a: 883, corte: null };
 const fundos = {};
 for (const k in SALAS) { fundos[k] = new Image(); fundos[k].src = SALAS[k].img; }
 
@@ -144,7 +144,7 @@ ALVOS.sotao = [{ porta: 'sair', x: 370, y: 395, l: 130, a: 95 }];
 ALVOS.petshop = [{ porta: 'sair', x: 589, y: 105, l: 90, a: 152 }];
 ALVOS.vishso = [{ porta: 'sair', x: 587, y: 71, l: 85, a: 118 }];
 ALVOS.lojax = [{ porta: 'sair', x: 340, y: 47, l: 210, a: 190 }];
-ALVOS.casa = [{ porta: 'sair', x: 560, y: 80, l: 90, a: 150 }];
+ALVOS.casa = [{ porta: 'sair', x: 366, y: 506, l: 72, a: 117 }];
 
 let sala = 'vila';
 let meuId = null;
@@ -334,7 +334,7 @@ function desenharJogador(j) {
 }
 
 // Profundidade: quanto mais para a frente (embaixo) na cena, um pouco maior o personagem
-const PROF = { vila: [690, 1150], vila2: [690, 1000], rosa: [240, 800], onca: [337, 527], pesca: [310, 660], cabana: [320, 626], sotao: [440, 760], petshop: [273, 664], vishso: [191, 587], lojax: [229, 383], casa: [250, 560] };
+const PROF = { vila: [690, 1150], vila2: [690, 1000], rosa: [240, 800], onca: [337, 527], pesca: [310, 660], cabana: [320, 626], sotao: [440, 760], petshop: [273, 664], vishso: [191, 587], lojax: [229, 383], casa: [621, 752] };
 function escalaProf(y) {
   const p = PROF[sala] || [0, 1];
   const t = Math.max(0, Math.min(1, (y - p[0]) / (p[1] - p[0])));
@@ -928,14 +928,21 @@ function desenhar() {
     // (a plaquinha foi desenhada acima)
   }
   if (sala === 'casa' && !(f.complete && f.naturalWidth)) desenharCasaPadrao();
-  if (sala === 'casa' && window.desenharMoveisCasa) window.desenharMoveisCasa(ctx, window.MOVEIS_VISIVEIS || []);
+  // (os móveis e os bichinhos são desenhados junto com os personagens, por profundidade)
   // (contornos brancos removidos)
+  const filaMoveis = (sala === 'casa' && window.moveisParaDesenhar) ? window.moveisParaDesenhar(window.MOVEIS_VISIVEIS || []) : [];
+  let mi = 0;
   Object.values(jogadores)
     .sort((a, b) => a.y - b.y)
-    .forEach(desenharBonecoV2);
+    .forEach((j) => {
+      // móveis mais ao fundo que o personagem são desenhados antes dele
+      while (mi < filaMoveis.length && filaMoveis[mi].y <= j.y + 33) { filaMoveis[mi].f(ctx); mi++; }
+      desenharBonecoV2(j);
+    });
+  while (mi < filaMoveis.length) { filaMoveis[mi].f(ctx); mi++; }
   requestAnimationFrame(desenhar);
 }
 desenhar();
 </script>
 </body>
-  </html>
+</html>
