@@ -284,6 +284,7 @@ document.getElementById('nome').onkeydown = (e) => { if (e.key === 'Enter') docu
 // Clique (ou toque) para andar
 tela.addEventListener('click', (e) => {
   // Colocando um móvel na casa: o toque escolhe o lugar do móvel (não anda)
+  if (window.editandoMovel) return;
   if (window.colocandoMovel) {
     const r0 = tela.getBoundingClientRect();
     window.colocarMovelEm((e.clientX - r0.left) * (tela.width / r0.width), (e.clientY - r0.top) * (tela.height / r0.height));
@@ -940,6 +941,7 @@ function desenhar() {
       desenharBonecoV2(j);
     });
   while (mi < filaMoveis.length) { filaMoveis[mi].f(ctx); mi++; }
+  if (window.desenharEdicaoMovel) window.desenharEdicaoMovel(ctx);
   requestAnimationFrame(desenhar);
 }
 desenhar();
