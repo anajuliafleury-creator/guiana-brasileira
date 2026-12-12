@@ -104,7 +104,7 @@
   window.estouNaMinhaCasa = false;
 
   // Desenha um móvel com o centro da base em (x, y)
-  function desenharMovel(c, tipo, x, y, e, esp) {
+  function desenharMovel(c, tipo, x, y, e, esp, rot) {
     const M = MOVEIS[tipo];
     if (!M) return;
     c.save();
@@ -113,6 +113,10 @@
     const R = (rx, ry, w, h, cor) => { c.fillStyle = cor; c.fillRect(rx, ry, w, h); };
     const E = (ex, ey, rx, ry, cor) => { c.fillStyle = cor; c.beginPath(); c.ellipse(ex, ey, rx, ry, 0, 0, Math.PI * 2); c.fill(); };
     if (tipo !== 'tapete') E(0, 0, M.w, 7, 'rgba(0,0,0,0.22)');
+    // girar o móvel em qualquer direção, em volta do centro dele
+    c.translate(0, -M.h / 2);
+    c.rotate(rot || 0);
+    c.translate(0, M.h / 2);
     if (M.pet) {
       desenharPetSprite(c, tipo);
     } else if (tipo === 'cadeira') {
@@ -168,12 +172,13 @@
   }
   // Lista de móveis para desenhar junto com os personagens, na ordem certa de profundidade
   window.moveisParaDesenhar = function (lista) {
-    return lista.map((m) => ({
+    return lista.concat(window.editandoMovel ? [window.editandoMovel] : []).map((m) => ({
       y: m.tipo === 'tapete' ? -1000 : m.y,
       f: (c) => {
         const pet = MOVEIS[m.tipo] && MOVEIS[m.tipo].pet;
-        const bob = pet ? Math.sin(Date.now() / 280 + m.x) * 2 : 0;
-        desenharMovel(c, m.tipo, m.x, m.y + bob, escalaCasa(m.y), m.esp);
+        const bob = pet ? Math.sin(Date.now() / 280 + m.x) : 0;
+        // bichinhos têm 1/3 da altura do personagem principal; os móveis seguem a profundidade do chão
+        desenharMovel(c, m.tipo, m.x, m.y + bob, pet ? (22 * escalaProf(m.y)) / 82 : escalaCasa(m.y), m.esp, m.rot);
       }
     })).sort((a, b) => a.y - b.y);
   };
@@ -203,7 +208,7 @@
     localStorage.setItem('moveisCasa', JSON.stringify(lista));
   }
   function colocadas() {
-    return lerUnidades().filter((u) => u.x !== undefined).map((u) => ({ tipo: u.tipo, x: u.x, y: u.y, esp: u.esp ? 1 : 0 }));
+    return lerUnidades().filter((u) => u.x !== undefined && !(window.editandoMovel && window.editandoMovel.id === u.id)).map((u) => ({ tipo: u.tipo, x: u.x, y: u.y, esp: u.esp ? 1 : 0, rot: u.rot || 0 }));
   }
   function enviarMoveis() {
     window.MOVEIS_VISIVEIS = colocadas();
@@ -326,6 +331,83 @@
     return () => {};
   };
 
+  // ---- Edição de um móvel na casa: arrastar para mover, bolinha do círculo para girar, Concluir ----
+  window.editandoMovel = null;
+  let modoEdicao = null, deslocX = 0, deslocY = 0;
+  function centroEdicao(m) {
+    const M = MOVEIS[m.tipo];
+    const e = M.pet ? (22 * escalaProf(m.y)) / 82 : escalaCasa(m.y);
+    return { cx: m.x, cy: m.y - (M.h * e) / 2, raio: Math.max(36, Math.hypot(M.w, M.h / 2) * e * 0.95 + 8) };
+  }
+  // O círculo em volta do móvel: a bolinha amarela gira o móvel para qualquer direção
+  window.desenharEdicaoMovel = function (c) {
+    const m = window.editandoMovel;
+    if (!m) return;
+    const k = centroEdicao(m);
+    c.save();
+    c.setLineDash([]);
+    c.lineWidth = 6; c.strokeStyle = 'rgba(0,0,0,0.35)';
+    c.beginPath(); c.arc(k.cx, k.cy, k.raio, 0, Math.PI * 2); c.stroke();
+    c.lineWidth = 3; c.strokeStyle = '#ffffff';
+    c.beginPath(); c.arc(k.cx, k.cy, k.raio, 0, Math.PI * 2); c.stroke();
+    const hx = k.cx + k.raio * Math.sin(m.rot), hy = k.cy - k.raio * Math.cos(m.rot);
+    c.fillStyle = '#ffdf00'; c.strokeStyle = '#7a5b00'; c.lineWidth = 3;
+    c.beginPath(); c.arc(hx, hy, 13, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.fillStyle = '#7a5b00'; c.font = 'bold 14px Arial'; c.textAlign = 'center';
+    c.fillText('↻', hx, hy + 5);
+    c.restore();
+  };
+  function posCanvas(e) {
+    const r = tela.getBoundingClientRect();
+    return [(e.clientX - r.left) * (tela.width / r.width), (e.clientY - r.top) * (tela.height / r.height)];
+  }
+  function barraEdicao(mostrar) {
+    let b = document.getElementById('barraEdicao');
+    if (!b) {
+      b = document.createElement('div');
+      b.id = 'barraEdicao';
+      b.style.cssText = 'position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:7;display:none;gap:10px;align-items:center;background:rgba(20,10,35,0.85);border:3px solid #fff;border-radius:14px;padding:10px 14px';
+      const ok = document.createElement('button');
+      ok.textContent = 'Concluir';
+      ok.style.cssText = 'padding:12px 20px;border:0;border-radius:10px;background:#7dff9a;font-weight:bold;font-size:16px;cursor:pointer';
+      ok.onclick = () => encerrarEdicao(true);
+      const no = document.createElement('button');
+      no.textContent = 'Cancelar';
+      no.style.cssText = 'padding:12px 16px;border:0;border-radius:10px;background:#dddddd;font-weight:bold;font-size:15px;cursor:pointer';
+      no.onclick = () => encerrarEdicao(false);
+      b.append(ok, no);
+      document.body.appendChild(b);
+    }
+    b.style.display = mostrar ? 'flex' : 'none';
+  }
+  function iniciarEdicao(u) {
+    window.editandoMovel = {
+      id: u.id, tipo: u.tipo,
+      x: u.x !== undefined ? u.x : 410,
+      y: u.y !== undefined ? u.y : 690,
+      rot: u.rot || 0
+    };
+    tela.style.touchAction = 'none';
+    barraEdicao(true);
+    enviarMoveis();
+  }
+  function encerrarEdicao(salvar) {
+    const m = window.editandoMovel;
+    if (!m) return;
+    if (salvar) {
+      const lista = lerUnidades();
+      const u = lista.find((x) => x.id === m.id);
+      if (u) { u.x = Math.round(m.x); u.y = Math.round(m.y); u.rot = m.rot; }
+      salvarUnidades(lista);
+    }
+    window.editandoMovel = null;
+    modoEdicao = null;
+    tela.style.touchAction = '';
+    barraEdicao(false);
+    enviarMoveis();
+    avisar(salvar ? 'Móvel colocado!' : 'Edição cancelada.');
+  }
+
   // ---- Pet Shop: um bichinho por página, com a descrição e a etiqueta de preço ----
   window.JOGOS.animais = function (el) {
     document.getElementById('jtitulo').textContent = 'Pet Shop';
@@ -434,9 +516,15 @@
     caixa.appendChild(folha);
     el.appendChild(caixa);
     function escolher(u) {
-      window.colocandoMovel = u.id;
+      iniciarEdicao(u);
       fecharJogo();
-      avisar('Toque no chão da casa para colocar: ' + MOVEIS[u.tipo].nome);
+      avisar('Arraste para mover e gire pela bolinha do círculo. Depois toque em Concluir.');
+    }
+    function excluir(u) {
+      if (!window.confirm('Excluir ' + MOVEIS[u.tipo].nome + '? As moedas não voltam.')) return;
+      salvarUnidades(lerUnidades().filter((x) => x.id !== u.id));
+      enviarMoveis();
+      desenhar();
     }
     function girar(u) {
       const lista = lerUnidades();
@@ -499,8 +587,8 @@
           b.onclick = f;
           return b;
         };
-        if (naCasa) botoes.append(mk('Mover', () => escolher(u), '#f1c40f'), mk('Girar', () => girar(u), '#a9dfbf'), mk('Guardar', () => guardar(u), '#dddddd'));
-        else botoes.append(mk('Colocar', () => escolher(u), '#f1c40f'));
+        if (naCasa) botoes.append(mk('Editar', () => escolher(u), '#f1c40f'), mk('Guardar', () => guardar(u), '#dddddd'), mk('Excluir', () => excluir(u), '#f5b7b1'));
+        else botoes.append(mk('Colocar', () => escolher(u), '#f1c40f'), mk('Excluir', () => excluir(u), '#f5b7b1'));
         info.append(nome, estado, botoes);
         card.append(cv, info);
         folha.appendChild(card);
@@ -514,6 +602,7 @@
   window.aoTrocarSala = function (d) {
     window.colocandoMovel = null;
     window.estouNaMinhaCasa = !!d.minha;
+    if (window.editandoMovel) encerrarEdicao(false);
     const b = document.getElementById('btnV');
     if (b) b.style.display = d.minha ? 'flex' : 'none';
     if (d.minha) enviarMoveis();
@@ -521,6 +610,31 @@
 
   window.addEventListener('load', () => {
     NOMES.moveis = 'Loja de móveis';
+    // Mexer no móvel: arrastar para mover, arrastar a bolinha do círculo para girar
+    tela.addEventListener('pointerdown', (e) => {
+      const m = window.editandoMovel;
+      if (!m) return;
+      e.preventDefault();
+      try { tela.setPointerCapture(e.pointerId); } catch (err) { /* sem captura */ }
+      const p = posCanvas(e), k = centroEdicao(m);
+      const hx = k.cx + k.raio * Math.sin(m.rot), hy = k.cy - k.raio * Math.cos(m.rot);
+      if (Math.hypot(p[0] - hx, p[1] - hy) < 30) modoEdicao = 'girar';
+      else {
+        modoEdicao = 'mover';
+        if (Math.hypot(p[0] - k.cx, p[1] - k.cy) < k.raio + 10) { deslocX = p[0] - m.x; deslocY = p[1] - m.y; }
+        else { deslocX = 0; deslocY = 0; const pt = dentroDoChao(p[0], p[1]); m.x = pt[0]; m.y = pt[1]; }
+      }
+    });
+    tela.addEventListener('pointermove', (e) => {
+      const m = window.editandoMovel;
+      if (!m || !modoEdicao) return;
+      const p = posCanvas(e), k = centroEdicao(m);
+      if (modoEdicao === 'girar') m.rot = Math.atan2(p[0] - k.cx, -(p[1] - k.cy));
+      else { const pt = dentroDoChao(p[0] - deslocX, p[1] - deslocY); m.x = pt[0]; m.y = pt[1]; }
+    });
+    const soltarEdicao = () => { modoEdicao = null; };
+    tela.addEventListener('pointerup', soltarEdicao);
+    tela.addEventListener('pointercancel', soltarEdicao);
     NOMES.meusmoveis = 'Meus móveis';
     NOMES.animais = 'Pet Shop';
     // Vidro com os animais do Pet Shop: abre o livro dos bichinhos
@@ -544,7 +658,7 @@
     btnV.textContent = 'V';
     btnV.title = 'Meus móveis';
     btnV.style.cssText = 'position:fixed;bottom:10px;right:10px;z-index:5;display:none;width:56px;height:56px;border-radius:12px;border:3px solid #fff;background:#8e44ad;color:#fff;font-size:28px;font-weight:bold;cursor:pointer;box-shadow:0 3px 0 #5b2a73;align-items:center;justify-content:center;padding:0';
-    btnV.onclick = () => { window.colocandoMovel = null; abrirJogo('meusmoveis'); };
+    btnV.onclick = () => { if (window.editandoMovel) return; abrirJogo('meusmoveis'); };
     document.body.appendChild(btnV);
   });
 })();
