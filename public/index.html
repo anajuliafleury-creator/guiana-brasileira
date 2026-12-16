@@ -90,6 +90,7 @@
 <script src="armario.js"></script>
 <script src="lanchonete.js"></script>
 <script src="moveis.js"></script>
+<script src="bola.js"></script>
 <script>
 const socket = io();
 const tela = document.getElementById('tela');
@@ -105,7 +106,7 @@ const SALAS = {
 SALAS.pesca = { img: 'file_00000000e0e881f4898b3f254a435510.png', l: 900, a: 720, corte: null, rotulo: ['↓', 240, 650, 'Vila 2'] };
 SALAS.cabana = { img: 'Interna.CABANA.jpeg', l: 793, a: 633, corte: [55, 109, 793, 633] };
 SALAS.sotao = { img: 'Segundame.CABANA.jpeg', l: 848, a: 774, corte: null };
-SALAS.petshop = { img: 'interna.PETSHOP.png', l: 900, a: 672, corte: null };
+SALAS.petshop = { img: 'PetShop2.png', l: 900, a: 672, corte: null };
 SALAS.vishso = { img: 'interna.VISHSO.jpeg', l: 900, a: 604, corte: null };
 SALAS.lojax = { img: 'interna.X.jpeg', l: 900, a: 502, corte: null };
 SALAS.casa = { img: 'interna.CASA.jpeg', l: 800, a: 883, corte: null };
@@ -335,7 +336,7 @@ function desenharJogador(j) {
 }
 
 // Profundidade: quanto mais para a frente (embaixo) na cena, um pouco maior o personagem
-const PROF = { vila: [690, 1150], vila2: [690, 1000], rosa: [240, 800], onca: [337, 527], pesca: [310, 660], cabana: [320, 626], sotao: [440, 760], petshop: [273, 664], vishso: [191, 587], lojax: [229, 383], casa: [621, 752] };
+const PROF = { vila: [690, 1150], vila2: [690, 1000], rosa: [240, 800], onca: [337, 527], pesca: [310, 660], cabana: [320, 626], sotao: [440, 760], petshop: [264, 672], vishso: [191, 587], lojax: [229, 383], casa: [621, 752] };
 function escalaProf(y) {
   const p = PROF[sala] || [0, 1];
   const t = Math.max(0, Math.min(1, (y - p[0]) / (p[1] - p[0])));
