@@ -94,6 +94,7 @@
     const w = 110, h = (w * s.height) / s.width;
     c.drawImage(s, -w / 2, -h + 6, w, h);
   }
+  window.PETS_DADOS = PETS;
   Object.keys(PETS).forEach((t) => {
     const img = new Image();
     img.onload = () => { PETS[t].spr = recortarFundo(img); };
@@ -104,7 +105,122 @@
   window.estouNaMinhaCasa = false;
 
   // Desenha um móvel com o centro da base em (x, y)
+  // ---- Móveis em 3D: cada móvel é feito de caixas (e bolas, nas plantas), com topo e laterais sombreados ----
+  const K = 0.5; // quanto o chão é achatado na tela (visão de cima)
+  const B = (x, z, w, d, y, h, c) => ({ t: 'b', x, z, w, d, y, h, c });
+  const O = (x, z, y, rx, ry, c) => ({ t: 'e', x, z, y, rx, ry, c });
+  const pernas4 = (dx, dz, s, h, c) => [B(-dx, -dz, s, s, 0, h, c), B(dx, -dz, s, s, 0, h, c), B(-dx, dz, s, s, 0, h, c), B(dx, dz, s, s, 0, h, c)];
+  function modeloEstante() {
+    const m = [B(0, -11, 66, 6, 0, 104, '#6b4423'), B(-30, 0, 6, 28, 0, 104, '#6b4423'), B(30, 0, 6, 28, 0, 104, '#6b4423')];
+    const cores = ['#e74c3c', '#f1c40f', '#2e86de', '#27ae60', '#8e44ad', '#e67e22', '#1abc9c'];
+    for (let i = 0; i < 5; i++) {
+      m.push(B(0, 0, 60, 26, i * 25, 4, '#8a5a2b'));
+      if (i < 4) for (let k = 0; k < 5; k++) m.push(B(-22 + k * 11, 0, 8, 18, i * 25 + 4, 14 + ((k + i) % 3) * 2, cores[(k + i * 2) % 7]));
+    }
+    return m;
+  }
+  const MODELOS = {
+    cadeira: [...pernas4(13, 13, 5, 22, '#6b4423'), B(0, 0, 34, 34, 22, 8, '#a56f3a'), B(0, -15, 34, 5, 30, 34, '#8a5a2b')],
+    planta: [B(0, 0, 26, 26, 0, 24, '#c0392b'), B(0, 0, 30, 30, 24, 4, '#a93226'), O(0, 0, 50, 16, 22, '#27ae60'), O(-11, 3, 44, 11, 17, '#2ecc71'), O(11, -3, 44, 11, 17, '#2ecc71'), O(0, 0, 64, 9, 13, '#1e8449')],
+    abajur: [B(0, 0, 22, 22, 0, 4, '#7f8c8d'), B(0, 0, 5, 5, 4, 44, '#95a5a6'), B(0, 0, 34, 34, 46, 26, '#f9e79f')],
+    mesinha: [...pernas4(24, 14, 6, 26, '#6b4423'), B(0, 0, 62, 42, 26, 6, '#a56f3a'), B(8, 2, 10, 10, 32, 9, '#e74c3c')],
+    tapete: [B(0, 0, 150, 96, 0, 3, '#c0392b'), B(0, 0, 116, 66, 3, 1, '#f1c40f'), B(0, 0, 80, 40, 4, 1, '#c0392b')],
+    poltrona: [...pernas4(30, 24, 6, 6, '#6b4423'), B(0, 0, 58, 56, 6, 24, '#3498db'), B(0, -24, 58, 12, 30, 36, '#2e86de'), B(-34, 0, 14, 58, 6, 38, '#1f618d'), B(34, 0, 14, 58, 6, 38, '#1f618d')],
+    mesa: [...pernas4(46, 24, 8, 44, '#6b4423'), B(0, 0, 112, 64, 44, 8, '#a56f3a'), B(-22, 0, 22, 22, 52, 2, '#ecf0f1'), B(24, 0, 22, 22, 52, 2, '#ecf0f1')],
+    sofa: [...pernas4(66, 24, 8, 8, '#4a235a'), B(0, -24, 158, 14, 8, 62, '#8e44ad'), B(0, 6, 124, 52, 8, 26, '#a569bd'), B(-70, 2, 18, 62, 8, 40, '#6c3483'), B(70, 2, 18, 62, 8, 40, '#6c3483')],
+    estante: modeloEstante(),
+    tv: [B(0, 0, 86, 36, 0, 26, '#6b4423'), B(0, 0, 92, 10, 26, 58, '#1c2833'), B(0, 5.5, 82, 1, 30, 50, '#2e86de')],
+    cama: [...pernas4(52, 74, 8, 8, '#4a2f17'), B(0, 0, 112, 160, 8, 22, '#8a5a2b'), B(0, 2, 104, 152, 30, 14, '#ecf0f1'), B(0, -78, 116, 8, 8, 60, '#6b4423'), B(0, -54, 50, 26, 44, 9, '#fdfefe'), B(0, 26, 104, 92, 44, 6, '#e74c3c')],
+    piano: [...pernas4(54, 18, 8, 8, '#2c1810'), B(0, 0, 120, 48, 8, 62, '#2c1810'), B(0, -2, 124, 50, 70, 4, '#1a0f0a'), B(0, 30, 112, 14, 36, 5, '#fdfefe')]
+  };
+  // Medidas de cada móvel: raio da base (fr), largura na tela (w), altura (h) e quanto desce abaixo do ponto do chão
+  Object.keys(MODELOS).forEach((t) => {
+    let mx = 0, mz = 0, hh = 0;
+    MODELOS[t].forEach((b) => {
+      const ex = b.t === 'e' ? b.rx : b.w / 2, ez = b.t === 'e' ? b.rx : b.d / 2;
+      mx = Math.max(mx, Math.abs(b.x) + ex);
+      mz = Math.max(mz, Math.abs(b.z) + ez);
+      hh = Math.max(hh, b.t === 'e' ? b.y + b.ry : b.y + b.h);
+    });
+    const M = MOVEIS[t];
+    M.fr = Math.max(mx, mz);
+    M.w = Math.hypot(mx, mz);
+    M.h = hh + mz * K;
+    M.baixo = mz * K;
+  });
+  function tom(c, f) {
+    if (c[0] !== '#') return c;
+    const n = parseInt(c.slice(1), 16);
+    const v = [n >> 16, (n >> 8) & 255, n & 255].map((a) => Math.max(0, Math.min(255, Math.round(a * f))));
+    return 'rgb(' + v.join(',') + ')';
+  }
+  function poligono(c, pts, cor) {
+    c.fillStyle = cor;
+    c.strokeStyle = 'rgba(0,0,0,0.35)';
+    c.lineWidth = 1;
+    c.beginPath();
+    pts.forEach((p, i) => { if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); });
+    c.closePath();
+    c.fill();
+    c.stroke();
+  }
+  // Uma caixa: só as laterais viradas para a câmera aparecem, mais o topo (mais claro)
+  function caixa3D(c, b, P, cs, sn) {
+    const x0 = b.x - b.w / 2, x1 = b.x + b.w / 2, z0 = b.z - b.d / 2, z1 = b.z + b.d / 2, y0 = b.y, y1 = b.y + b.h;
+    const faces = [
+      [0, 1, [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]]],
+      [0, -1, [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]]],
+      [-1, 0, [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]]],
+      [1, 0, [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]]]
+    ];
+    faces.forEach((f) => {
+      const nx = f[0] * cs - f[1] * sn, nz = f[0] * sn + f[1] * cs;
+      if (nz <= 0.001) return;
+      poligono(c, f[2].map((p) => P(p[0], p[1], p[2])), tom(b.c, 0.88 - 0.22 * nx));
+    });
+    poligono(c, [[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]].map((p) => P(p[0], p[1], p[2])), tom(b.c, 1.12));
+  }
+  // Desenha um móvel com o centro da base em (x, y); rot gira o móvel no chão (qualquer direção)
   function desenharMovel(c, tipo, x, y, e, esp, rot) {
+    const M = MOVEIS[tipo];
+    if (!M) return;
+    c.save();
+    c.translate(x, y);
+    if (M.pet) {
+      c.fillStyle = 'rgba(0,0,0,0.22)';
+      c.beginPath(); c.ellipse(0, 0, M.w * e, 7 * e, 0, 0, Math.PI * 2); c.fill();
+      c.scale(Math.sin(rot || 0) > 0 ? -e : e, e);
+      desenharPetSprite(c, tipo);
+      c.restore();
+      return;
+    }
+    const th = rot || 0, cs = Math.cos(th), sn = Math.sin(th);
+    const P = (X, Y, Z) => {
+      const xr = X * cs - Z * sn, zr = X * sn + Z * cs;
+      return [xr * e, (zr * K - Y) * e];
+    };
+    if (tipo !== 'tapete') {
+      c.fillStyle = 'rgba(0,0,0,0.2)';
+      c.beginPath(); c.ellipse(0, 0, M.fr * e * 1.05, M.fr * e * K * 1.05, 0, 0, Math.PI * 2); c.fill();
+    }
+    const pecas = MODELOS[tipo].map((b) => ({ b, zr: b.x * sn + b.z * cs }));
+    pecas.sort((p, q) => (p.zr - q.zr) || (p.b.y - q.b.y));
+    pecas.forEach((p) => {
+      const b = p.b;
+      if (b.t === 'e') {
+        const q = P(b.x, b.y, b.z);
+        c.fillStyle = tom(b.c, 1);
+        c.strokeStyle = 'rgba(0,0,0,0.35)';
+        c.lineWidth = 1;
+        c.beginPath(); c.ellipse(q[0], q[1], b.rx * e, b.ry * e, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = 'rgba(255,255,255,0.22)';
+        c.beginPath(); c.ellipse(q[0] - b.rx * e * 0.3, q[1] - b.ry * e * 0.3, b.rx * e * 0.4, b.ry * e * 0.35, 0, 0, Math.PI * 2); c.fill();
+      } else caixa3D(c, b, P, cs, sn);
+    });
+    c.restore();
+  }
+  // (desenho plano antigo, não é mais usado)
+  function desenharMovelAntigo(c, tipo, x, y, e, esp, rot) {
     const M = MOVEIS[tipo];
     if (!M) return;
     c.save();
@@ -188,7 +304,21 @@
     ordenada.forEach((m) => desenharMovel(c, m.tipo, m.x, m.y, 1));
   };
 
+  // Mostra o móvel (ou bichinho) em 3D num canvas pequeno, de lado, para ver o volume
   function preview(canvas, tipo, folga) {
+    const c = canvas.getContext('2d');
+    const M = MOVEIS[tipo];
+    c.clearRect(0, 0, canvas.width, canvas.height);
+    const fd = c.createRadialGradient(canvas.width / 2, canvas.height * 0.6, 10, canvas.width / 2, canvas.height * 0.6, canvas.width * 0.7);
+    fd.addColorStop(0, '#ffffff'); fd.addColorStop(1, '#f3d9e6');
+    c.fillStyle = fd;
+    c.fillRect(0, 0, canvas.width, canvas.height);
+    const baixo = M.baixo || 0;
+    const e = Math.min(2, (canvas.height - 20) / (M.h + baixo), (canvas.width / 2 - 8) / Math.max(M.w, 30));
+    const ancora = (canvas.height - (M.h + baixo) * e) / 2 + M.h * e;
+    desenharMovel(c, tipo, canvas.width / 2, ancora, e, 0, 0.6);
+  }
+  function previewAntigo(canvas, tipo, folga) {
     const c = canvas.getContext('2d');
     const M = MOVEIS[tipo];
     c.clearRect(0, 0, canvas.width, canvas.height);
@@ -255,7 +385,7 @@
   window.JOGOS.moveis = function (el) {
     document.getElementById('jtitulo').textContent = 'Loja de móveis';
     const lerNum = (k) => Number(localStorage.getItem(k) || 0);
-    const saldo = () => lerNum('corridaMoedas') + lerNum('pescaMoedas') + lerNum('lanchoneteMoedas') - lerNum('lojaGasto');
+    const saldo = () => lerNum('corridaMoedas') + lerNum('pescaMoedas') + lerNum('lanchoneteMoedas') + lerNum('bolaMoedas') - lerNum('lojaGasto');
     let pag = 0, aviso = '';
     const livro = document.createElement('div');
     livro.style.cssText = 'max-width:400px;margin:0 auto;background:#1f618d;border-radius:14px;padding:10px;box-shadow:0 6px 18px rgba(0,0,0,.5)';
@@ -334,13 +464,41 @@
   // ---- Edição de um móvel na casa: arrastar para mover, bolinha do círculo para girar, Concluir ----
   window.editandoMovel = null;
   let modoEdicao = null, deslocX = 0, deslocY = 0;
+  // O círculo de ajuste fica no chão, na base do móvel (uma elipse, porque o chão é visto de cima)
   function centroEdicao(m) {
+    const M = MOVEIS[m.tipo];
+    const e = M.pet ? (22 * escalaProf(m.y)) / 82 : escalaCasa(m.y);
+    const rx = Math.max(30, ((M.fr || M.w) + 14) * e);
+    return { cx: m.x, cy: m.y, rx, ry: rx * K };
+  }
+  // Onde fica a bolinha de girar, na borda da elipse
+  function pontaGiro(m, k) {
+    return [k.cx - Math.sin(m.rot) * k.rx, k.cy + Math.cos(m.rot) * k.ry];
+  }
+  function centroEdicaoAntigo(m) {
     const M = MOVEIS[m.tipo];
     const e = M.pet ? (22 * escalaProf(m.y)) / 82 : escalaCasa(m.y);
     return { cx: m.x, cy: m.y - (M.h * e) / 2, raio: Math.max(36, Math.hypot(M.w, M.h / 2) * e * 0.95 + 8) };
   }
   // O círculo em volta do móvel: a bolinha amarela gira o móvel para qualquer direção
   window.desenharEdicaoMovel = function (c) {
+    const m = window.editandoMovel;
+    if (!m) return;
+    const k = centroEdicao(m);
+    c.save();
+    c.setLineDash([]);
+    c.lineWidth = 6; c.strokeStyle = 'rgba(0,0,0,0.35)';
+    c.beginPath(); c.ellipse(k.cx, k.cy, k.rx, k.ry, 0, 0, Math.PI * 2); c.stroke();
+    c.lineWidth = 3; c.strokeStyle = '#ffffff';
+    c.beginPath(); c.ellipse(k.cx, k.cy, k.rx, k.ry, 0, 0, Math.PI * 2); c.stroke();
+    const h = pontaGiro(m, k);
+    c.fillStyle = '#ffdf00'; c.strokeStyle = '#7a5b00'; c.lineWidth = 3;
+    c.beginPath(); c.arc(h[0], h[1], 13, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.fillStyle = '#7a5b00'; c.font = 'bold 14px Arial'; c.textAlign = 'center';
+    c.fillText('↻', h[0], h[1] + 5);
+    c.restore();
+  };
+  window.desenharEdicaoMovelAntigo = function (c) {
     const m = window.editandoMovel;
     if (!m) return;
     const k = centroEdicao(m);
@@ -413,7 +571,7 @@
     document.getElementById('jtitulo').textContent = 'Pet Shop';
     const ORDEM_PETS = ['tamandua', 'arara', 'onca'];
     const lerNum = (k) => Number(localStorage.getItem(k) || 0);
-    const saldo = () => lerNum('corridaMoedas') + lerNum('pescaMoedas') + lerNum('lanchoneteMoedas') - lerNum('lojaGasto');
+    const saldo = () => lerNum('corridaMoedas') + lerNum('pescaMoedas') + lerNum('lanchoneteMoedas') + lerNum('bolaMoedas') - lerNum('lojaGasto');
     let pag = 0, aviso = '';
     const livro = document.createElement('div');
     livro.style.cssText = 'max-width:400px;margin:0 auto;background:#2e86de;border-radius:14px;padding:10px;box-shadow:0 6px 18px rgba(0,0,0,.5)';
@@ -617,11 +775,11 @@
       e.preventDefault();
       try { tela.setPointerCapture(e.pointerId); } catch (err) { /* sem captura */ }
       const p = posCanvas(e), k = centroEdicao(m);
-      const hx = k.cx + k.raio * Math.sin(m.rot), hy = k.cy - k.raio * Math.cos(m.rot);
-      if (Math.hypot(p[0] - hx, p[1] - hy) < 30) modoEdicao = 'girar';
+      const hp = pontaGiro(m, k);
+      if (Math.hypot(p[0] - hp[0], p[1] - hp[1]) < 30) modoEdicao = 'girar';
       else {
         modoEdicao = 'mover';
-        if (Math.hypot(p[0] - k.cx, p[1] - k.cy) < k.raio + 10) { deslocX = p[0] - m.x; deslocY = p[1] - m.y; }
+        if (Math.hypot((p[0] - k.cx) / k.rx, (p[1] - k.cy) / k.ry) < 1.2 || (Math.abs(p[0] - k.cx) < k.rx && p[1] < k.cy && p[1] > k.cy - 90)) { deslocX = p[0] - m.x; deslocY = p[1] - m.y; }
         else { deslocX = 0; deslocY = 0; const pt = dentroDoChao(p[0], p[1]); m.x = pt[0]; m.y = pt[1]; }
       }
     });
@@ -629,7 +787,7 @@
       const m = window.editandoMovel;
       if (!m || !modoEdicao) return;
       const p = posCanvas(e), k = centroEdicao(m);
-      if (modoEdicao === 'girar') m.rot = Math.atan2(p[0] - k.cx, -(p[1] - k.cy));
+      if (modoEdicao === 'girar') m.rot = Math.atan2(-(p[0] - k.cx) / k.rx, (p[1] - k.cy) / k.ry);
       else { const pt = dentroDoChao(p[0] - deslocX, p[1] - deslocY); m.x = pt[0]; m.y = pt[1]; }
     });
     const soltarEdicao = () => { modoEdicao = null; };
