@@ -151,7 +151,7 @@
   window.JOGOS.loja = function (el) {
     document.getElementById('jtitulo').textContent = 'Nossa Rosa';
     const lerNum = (k) => Number(localStorage.getItem(k) || 0);
-    const saldo = () => lerNum('corridaMoedas') + lerNum('pescaMoedas') + lerNum('lanchoneteMoedas') - lerNum('lojaGasto');
+    const saldo = () => lerNum('corridaMoedas') + lerNum('pescaMoedas') + lerNum('lanchoneteMoedas') + lerNum('bolaMoedas') - lerNum('lojaGasto');
     let comprados = [];
     try { comprados = JSON.parse(localStorage.getItem('lojaItens') || '[]'); } catch (e) { comprados = []; }
     let pag = 0, aviso = '';
