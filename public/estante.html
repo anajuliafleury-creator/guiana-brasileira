@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang='pt-BR'>
+<head>
+<meta charset='UTF-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1.0'>
+<title>Estante de livros</title>
+<script src='https://cdn.tailwindcss.com'></script>
+<link href='https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600;700;800&display=swap' rel='stylesheet'>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; font-family: 'Inter', sans-serif; background: radial-gradient(circle at 50% 25%, #634028 0%, #2b180c 68%, #170c05 100%); color: #f6ead4; overflow-x: hidden; }
+  .shelf-wall { background: repeating-linear-gradient(90deg, rgba(255,220,175,0.025) 0px, rgba(255,220,175,0.025) 2px, rgba(0,0,0,0.09) 2px, rgba(0,0,0,0.09) 6px), linear-gradient(180deg, #4b2d1a 0%, #2f1b0e 100%); border: 12px solid #3c2212; outline: 2px solid #7c4d2f; box-shadow: 0 25px 60px rgba(0,0,0,0.78), inset 0 18px 40px rgba(0,0,0,0.65), inset 0 -18px 40px rgba(0,0,0,0.55); }
+  .wooden-plank { height: 24px; background: linear-gradient(180deg, #8a5634 0%, #5c351d 55%, #3b2010 100%); border-top: 2px solid #b57a4f; box-shadow: 0 12px 22px rgba(0,0,0,0.65), inset 0 -4px 6px rgba(0,0,0,0.4); position: relative; z-index: 4; }
+  .book-spine { position: relative; border-radius: 7px 7px 2px 2px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 16px 6px; transition: transform 0.25s cubic-bezier(0.22,1,0.36,1), box-shadow 0.25s ease, filter 0.25s ease; box-shadow: inset 4px 0 8px rgba(255,255,255,0.16), inset -6px 0 12px rgba(0,0,0,0.42), 4px 0 12px rgba(0,0,0,0.48); border: 1px solid rgba(255,255,255,0.14); transform-origin: bottom center; user-select: none; }
+  .book-spine::before, .book-spine::after { content: ''; position: absolute; left: 7px; right: 7px; height: 3px; border-radius: 999px; background: var(--accent, #f5d97e); opacity: 0.8; }
+  .book-spine::before { top: 14px; }
+  .book-spine::after { bottom: 14px; }
+  .book-spine:hover { transform: translateY(-16px) scale(1.04); box-shadow: 0 0 24px rgba(255,214,122,0.6), inset 4px 0 10px rgba(255,255,255,0.25), inset -6px 0 10px rgba(0,0,0,0.35), 8px 16px 26px rgba(0,0,0,0.68); filter: brightness(1.1); z-index: 20; }
+  .book-spine.animais-highlight { box-shadow: 0 0 18px rgba(59,130,246,0.45), inset 4px 0 10px rgba(255,255,255,0.24), inset -6px 0 12px rgba(0,0,0,0.38), 4px 0 12px rgba(0,0,0,0.5); border-color: rgba(147,197,253,0.65); }
+  .spine-title { writing-mode: vertical-rl; transform: rotate(180deg); font-family: 'Cinzel', serif; font-weight: 700; letter-spacing: 0.09em; text-shadow: 0 2px 3px rgba(0,0,0,0.65); font-size: 0.95rem; line-height: 1; text-align: center; margin: auto 0; }
+  .spine-tooltip { position: absolute; bottom: calc(100% + 12px); left: 50%; transform: translateX(-50%) translateY(6px); background: rgba(24,14,7,0.96); color: #fde6b8; border: 1px solid #d4a259; padding: 6px 12px; border-radius: 10px; white-space: nowrap; font-size: 0.78rem; font-weight: 600; box-shadow: 0 8px 20px rgba(0,0,0,0.6); opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease; z-index: 30; }
+  .book-spine:hover .spine-tooltip { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #book-overlay { opacity: 0; pointer-events: none; transition: opacity 0.28s ease; }
+  #book-overlay.open { opacity: 1; pointer-events: auto; }
+  .book-stage { perspective: 1800px; }
+  .open-book { position: relative; background: #1a3f92; border-radius: 14px; padding: 12px; box-shadow: 0 28px 70px rgba(0,0,0,0.82), inset 0 0 0 2px rgba(245,217,126,0.28); transform: scale(0.92) rotateX(6deg); transition: transform 0.38s cubic-bezier(0.22,1,0.36,1); }
+  #book-overlay.open .open-book { transform: scale(1) rotateX(0deg); }
+  .page-leaf { background: radial-gradient(circle at 20% 20%, rgba(255,255,255,0.5), transparent 60%), linear-gradient(180deg, #faf5e8 0%, #f1e5cd 100%); color: #2c241b; font-family: 'Crimson Pro', serif; position: relative; overflow: hidden; cursor: pointer; min-height: 470px; }
+  .page-leaf.page-left { border-radius: 8px 0 0 8px; box-shadow: inset -18px 0 26px rgba(92,60,32,0.16); border-right: 1px solid rgba(92,60,32,0.22); }
+  .page-leaf.page-right { border-radius: 0 8px 8px 0; box-shadow: inset 18px 0 26px rgba(92,60,32,0.16); }
+  .page-leaf.page-disabled { cursor: default; }
+  .forest-page-frame { position: relative; height: 100%; width: 100%; border: 2px solid rgba(31,78,61,0.35); border-radius: 10px; padding: 20px 18px; background: radial-gradient(circle at 0% 0%, rgba(58,125,92,0.08), transparent 38%), radial-gradient(circle at 100% 100%, rgba(58,125,92,0.08), transparent 38%); }
+  .forest-corner { position: absolute; width: 44px; height: 44px; pointer-events: none; opacity: 0.88; z-index: 2; }
+  .forest-corner.tl { top: -2px; left: -2px; }
+  .forest-corner.tr { top: -2px; right: -2px; transform: scaleX(-1); }
+  .forest-corner.bl { bottom: -2px; left: -2px; transform: scaleY(-1); }
+  .forest-corner.br { bottom: -2px; right: -2px; transform: scale(-1, -1); }
+  .inside-cover { background: radial-gradient(circle at 50% 35%, #2457a8 0%, #163a75 62%, #0d244d 100%); color: #f8e4b0; border-radius: 10px; border: 3px double rgba(245,217,126,0.72); box-shadow: inset 0 0 36px rgba(0,0,0,0.45); position: relative; overflow: hidden; }
+  .turning-sheet { position: absolute; top: 12px; bottom: 12px; width: calc(50% - 12px); background: linear-gradient(90deg, #efe2c8 0%, #faf4e6 50%, #e7d6b5 100%); border-radius: 4px; box-shadow: 0 10px 28px rgba(0,0,0,0.3); pointer-events: none; z-index: 25; backface-visibility: hidden; }
+  .turning-sheet.forward { right: 12px; transform-origin: left center; animation: flipForward 0.52s cubic-bezier(0.45,0.05,0.55,0.95) forwards; }
+  .turning-sheet.backward { left: 12px; transform-origin: right center; animation: flipBackward 0.52s cubic-bezier(0.45,0.05,0.55,0.95) forwards; }
+  @keyframes flipForward { 0% { transform: rotateY(0deg); opacity: 0.95; } 50% { transform: rotateY(-90deg); opacity: 0.85; } 100% { transform: rotateY(-180deg); opacity: 0; } }
+  @keyframes flipBackward { 0% { transform: rotateY(0deg); opacity: 0.95; } 50% { transform: rotateY(90deg); opacity: 0.85; } 100% { transform: rotateY(180deg); opacity: 0; } }
+  @media (max-width: 767px) {
+    .page-leaf.page-left { border-radius: 8px 8px 0 0; border-right: none; border-bottom: 1px solid rgba(92,60,32,0.2); }
+    .page-leaf.page-right { border-radius: 0 0 8px 8px; }
+    .turning-sheet { display: none; }
+  }
+</style>
+</head>
+<body class='flex flex-col items-center px-3 py-4 sm:px-6 sm:py-6'>
+
+  <header class='w-full max-w-5xl text-center mb-4'>
+    <h1 class='text-2xl sm:text-3xl font-extrabold tracking-wide text-amber-200' style='font-family: Cinzel, serif;'>Estante de livros</h1>
+    <p class='text-sm text-amber-100/85 mt-1'>Toque no livro azul <strong class='text-blue-300'>Animais</strong> para abrir e virar as páginas.</p>
+  </header>
+
+  <main class='w-full max-w-5xl shelf-wall rounded-2xl p-4 sm:p-8'>
+    <div class='flex items-end justify-around gap-3 sm:gap-5 px-2 sm:px-6 pt-8 pb-0 min-h-[280px] flex-wrap sm:flex-nowrap'>
+      <button type='button' class='book-spine animais-highlight' data-livro='animais' style='height:262px;width:84px;background:linear-gradient(90deg,#163b8c 0%,#1d4ed8 45%,#12306e 100%);--accent:#f5d97e;' aria-label='Abrir livro Animais'>
+        <span class='spine-tooltip'>Animais • Guia ilustrado (9 páginas)</span>
+        <span class='text-amber-300 text-sm mt-3'>★</span>
+        <span class='spine-title text-amber-200 text-lg'>Animais</span>
+        <span class='text-[10px] text-amber-200/80 mb-3'>9 pág.</span>
+      </button>
+      <button type='button' class='book-spine' data-livro='botanica' style='height:242px;width:64px;background:linear-gradient(90deg,#1f4e3d 0%,#2e7258 50%,#173b2d 100%);--accent:#e2c97a;'><span class='spine-tooltip'>Botânica • Herbário da mata</span><span class='spine-title text-amber-100'>Botânica</span></button>
+      <button type='button' class='book-spine' data-livro='contos' style='height:254px;width:68px;background:linear-gradient(90deg,#7c2d12 0%,#a8431e 50%,#5e210c 100%);--accent:#f0d394;'><span class='spine-tooltip'>Contos da mata</span><span class='spine-title text-amber-100'>Contos</span></button>
+      <button type='button' class='book-spine' data-livro='lendas' style='height:234px;width:62px;background:linear-gradient(90deg,#4c1d95 0%,#6d28d9 50%,#3b1575 100%);--accent:#f3d88b;'><span class='spine-tooltip'>Lendas • Tradição oral</span><span class='spine-title text-amber-100'>Lendas</span></button>
+    </div>
+    <div class='wooden-plank rounded-md mb-8'></div>
+    <div class='flex items-end justify-around gap-3 sm:gap-5 px-2 sm:px-6 pt-6 pb-0 min-h-[250px] flex-wrap sm:flex-nowrap'>
+      <button type='button' class='book-spine' data-livro='diario' style='height:236px;width:62px;background:linear-gradient(90deg,#713f12 0%,#a16207 50%,#532d0c 100%);--accent:#f5e1a4;'><span class='spine-tooltip'>Diário de campo</span><span class='spine-title text-amber-100'>Diário</span></button>
+      <button type='button' class='book-spine' data-livro='rios' style='height:248px;width:68px;background:linear-gradient(90deg,#0f766e 0%,#14b8a6 50%,#0b524c 100%);--accent:#e8d39a;'><span class='spine-tooltip'>Rios do Brasil</span><span class='spine-title text-amber-100'>Rios</span></button>
+      <button type='button' class='book-spine' data-livro='mapas' style='height:228px;width:64px;background:linear-gradient(90deg,#881337 0%,#be123c 50%,#630c27 100%);--accent:#f0cc75;'><span class='spine-tooltip'>Mapas antigos • Trilhas</span><span class='spine-title text-amber-100'>Mapas</span></button>
+      <button type='button' class='book-spine' data-livro='estrelas' style='height:240px;width:66px;background:linear-gradient(90deg,#334155 0%,#475569 50%,#1e293b 100%);--accent:#e6cb88;'><span class='spine-tooltip'>Atlas do céu • Estrelas</span><span class='spine-title text-amber-100'>Estrelas</span></button>
+    </div>
+    <div class='wooden-plank rounded-md'></div>
+  </main>
+
+  <!-- Leitor do livro aberto -->
+  <div id='book-overlay' class='fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto' role='dialog' aria-modal='true'>
+    <div class='w-full max-w-5xl flex items-center justify-between gap-3 mb-3'>
+      <button id='fechar-livro' type='button' class='px-4 py-2 rounded-xl bg-amber-900/95 hover:bg-amber-800 text-amber-100 border border-amber-400/50 text-xs sm:text-sm font-bold shadow-lg cursor-pointer'>← Voltar para a estante</button>
+      <div class='text-center flex-1 min-w-0'>
+        <h2 id='leitor-titulo' class='text-base sm:text-xl font-bold text-amber-200 truncate' style='font-family: Cinzel, serif;'></h2>
+        <p id='leitor-indicador' class='text-[11px] sm:text-xs text-amber-100/80 font-medium'></p>
+      </div>
+      <div class='flex items-center gap-2'>
+        <label for='foto-local' class='px-3 py-2 rounded-xl bg-emerald-900/90 hover:bg-emerald-800 text-emerald-100 border border-emerald-400/40 text-xs font-bold cursor-pointer shadow'>+ Fotos</label>
+        <input id='foto-local' type='file' accept='image/*' multiple class='hidden'>
+        <div class='hidden sm:flex items-center gap-2'>
+          <button id='anterior' type='button' class='px-3.5 py-2 rounded-xl bg-amber-950/90 hover:bg-amber-800 text-amber-100 border border-amber-400/40 text-xs font-bold cursor-pointer disabled:opacity-40'>‹ Anterior</button>
+          <button id='proxima' type='button' class='px-3.5 py-2 rounded-xl bg-amber-950/90 hover:bg-amber-800 text-amber-100 border border-amber-400/40 text-xs font-bold cursor-pointer disabled:opacity-40'>Próxima ›</button>
+        </div>
+      </div>
+    </div>
+    <div class='book-stage w-full max-w-5xl'>
+      <div id='open-book' class='open-book'>
+        <div class='relative grid grid-cols-1 md:grid-cols-2'>
+          <div id='page-left' class='page-leaf page-left'><div id='left-content' class='h-full'></div><div id='left-foot' class='absolute bottom-1 left-0 right-0 text-center text-[11px] font-sans text-amber-950/55 pointer-events-none'></div></div>
+          <div id='page-right' class='page-leaf page-right'><div id='right-content' class='h-full'></div><div id='right-foot' class='absolute bottom-1 left-0 right-0 text-center text-[11px] font-sans text-amber-950/55 pointer-events-none'></div></div>
+        </div>
+      </div>
+    </div>
+    <div class='md:hidden flex gap-3 mt-3'>
+      <button id='anterior-m' type='button' class='px-5 py-2.5 rounded-xl bg-amber-950/90 text-amber-100 border border-amber-400/40 text-sm font-bold disabled:opacity-40'>‹ Anterior</button>
+      <button id='proxima-m' type='button' class='px-5 py-2.5 rounded-xl bg-amber-950/90 text-amber-100 border border-amber-400/40 text-sm font-bold disabled:opacity-40'>Próxima ›</button>
+    </div>
+  </div>
+
+  <!-- Foto ampliada -->
+  <div id='lightbox' class='hidden fixed inset-0 z-[60] flex-col items-center justify-center bg-black/85 p-4'>
+    <button id='fechar-foto' type='button' class='self-end mb-2 px-3 py-1.5 rounded-lg bg-amber-900 hover:bg-amber-800 text-amber-100 text-xs font-bold border border-amber-400/50 cursor-pointer'>Fechar ✕</button>
+    <div id='lightbox-stage' class='max-h-[78vh] w-full flex items-center justify-center'></div>
+    <p id='lightbox-legenda' class='mt-2 text-sm text-amber-100 font-medium text-center'></p>
+  </div>
+
+<script>
+  // Cantos de floresta (folhas, ramos e cipós)
+  function cantoSvg(traco, folhaA, folhaB) {
+    traco = traco || '#1f4e3d'; folhaA = folhaA || '#3a7d5c'; folhaB = folhaB || '#6ca67c';
+    return `<svg viewBox='0 0 64 64' fill='none' xmlns='http://www.w3.org/2000/svg' aria-hidden='true'>
+      <path d='M4 60 C4 30, 18 14, 60 4' stroke='${traco}' stroke-width='2.2' stroke-linecap='round'/>
+      <path d='M10 38 C2 32, 2 22, 12 20 C14 28, 12 34, 10 38 Z' fill='${folhaA}' stroke='${traco}' stroke-width='1'/>
+      <path d='M22 24 C16 14, 22 6, 30 8 C28 16, 26 20, 22 24 Z' fill='${folhaB}' stroke='${traco}' stroke-width='1'/>
+      <path d='M36 14 C36 6, 44 4, 48 10 C44 14, 40 15, 36 14 Z' fill='${folhaA}' stroke='${traco}' stroke-width='1'/>
+      <circle cx='15' cy='15' r='2.2' fill='#8b5e34'/><circle cx='28' cy='10' r='1.8' fill='#d97706'/></svg>`;
+  }
+  function moldura(interno) {
+    const s = cantoSvg();
+    return `<div class='forest-page-frame flex flex-col justify-between'>
+      <div class='forest-corner tl'>${s}</div><div class='forest-corner tr'>${s}</div><div class='forest-corner bl'>${s}</div><div class='forest-corner br'>${s}</div>
+      <div class='relative z-10 h-full flex flex-col justify-between min-h-0 overflow-y-auto pr-1'>${interno}</div></div>`;
+  }
+
+  // Fotos: se a foto não estiver na pasta, o livro usa a foto do bichinho (A.jpeg, BLUE.jpeg, Dona.jpeg)
+  const enviadas = {};
+  const RESERVA = { '1000024036.jpg': 'BLUE.jpeg', '1000024035.jpg': 'BLUE.jpeg', '1000024034.jpg': 'BLUE.jpeg', '1000023933_3.jpg': 'BLUE.jpeg', '1000023932_2.jpg': 'Dona.jpeg', '1000023934_2.jpg': 'A.jpeg' };
+  function foto(arq, alt, cls) {
+    return `<img src='${enviadas[arq] || arq}' data-arq='${arq}' alt='${alt}' class='${cls || 'w-full h-full object-contain rounded-lg'}' onerror='falhaFoto(this)'>`;
+  }
+  function falhaFoto(img) {
+    const arq = img.dataset.arq;
+    if (!img.dataset.reserva && RESERVA[arq]) { img.dataset.reserva = '1'; img.src = RESERVA[arq]; return; }
+    const p = img.parentElement;
+    if (!p) return;
+    p.innerHTML = `<div class='w-full h-full flex flex-col items-center justify-center text-center p-3 text-xs text-amber-950/75 bg-amber-50/80 rounded-lg border border-dashed border-amber-900/35'><span class='font-bold'>Foto não encontrada</span><span class='mt-1'>${arq}</span></div>`;
+  }
+  function botaoFoto(arq, alt, rgb, cls) {
+    return `<button type='button' data-foto='${arq}' data-legenda='${alt}' class='rounded-xl overflow-hidden border-2 bg-white/90 p-1.5 shadow-sm hover:shadow-md transition cursor-pointer flex items-center justify-center ${cls || ''}' style='border-color:rgba(${rgb},0.32)'>${foto(arq, alt, 'w-full h-full object-contain rounded-xl')}</button>`;
+  }
+
+  // Peças reutilizáveis das páginas: foto, ficha técnica e "Você sabia?"
+  function paginaFoto(cor, rgb, nome, arq, alt) {
+    return moldura(`<div class='h-full flex flex-col gap-2'>
+      <div class='flex items-baseline justify-between border-b-2 pb-1' style='border-color:rgba(${rgb},0.35)'>
+        <h3 class='text-xl sm:text-2xl font-extrabold' style='font-family:Cinzel,serif;color:${cor}'>${nome}</h3>
+        <span class='text-[11px] font-sans font-semibold text-amber-950/60'>Toque para ampliar</span></div>
+      <div class='flex-1 min-h-0 flex items-center justify-center'>${botaoFoto(arq, alt, rgb, 'w-full h-full max-h-[410px]')}</div></div>`);
+  }
+  function ficha(cor, rgb, nome, itens) {
+    const linhas = itens.map((i) => `<p><strong class='font-sans font-extrabold uppercase text-[13px]' style='color:${cor}'>${i[0]}:</strong> ${i[1]}</p>`).join('');
+    return moldura(`<div class='h-full flex flex-col justify-center gap-3'>
+      <div class='border-b-2 pb-2' style='border-color:rgba(${rgb},0.32)'>
+        <h3 class='text-2xl sm:text-3xl font-extrabold tracking-wide' style='font-family:Cinzel,serif;color:${cor}'>${nome}</h3>
+        <p class='text-xs font-sans uppercase tracking-[0.16em] text-amber-950/60 mt-0.5'>Ficha Técnica</p></div>
+      <div class='rounded-xl p-4 space-y-3 text-[15.5px] sm:text-[17px] leading-[1.45] text-[#2b1d14]' style='background:rgba(${rgb},0.08);border:1px solid rgba(${rgb},0.32)'>${linhas}</div></div>`);
+  }
+  function sabia(cor, rgb, nome, especie, fatos) {
+    const lis = fatos.map((f) => `<li class='flex gap-2 items-start'><span class='font-extrabold' style='color:${cor}'>•</span><span>${f}</span></li>`).join('');
+    return moldura(`<div class='h-full flex flex-col justify-center gap-3'>
+      <div class='border-b-2 pb-2' style='border-color:rgba(${rgb},0.32)'>
+        <h3 class='text-xl sm:text-2xl font-extrabold uppercase tracking-[0.12em]' style='color:${cor}'>VOCÊ SABIA?</h3>
+        <p class='text-xs font-sans font-bold mt-0.5' style='color:${cor}'>${nome} • ${especie}</p></div>
+      <div class='rounded-xl p-4 text-[14.5px] sm:text-[15.5px] text-[#2b1d14]' style='background:rgba(${rgb},0.08);border:1px solid rgba(${rgb},0.32)'><ul class='space-y-2.5'>${lis}</ul></div></div>`);
+  }
+
+  const AZUL = '#1d4ed8', RGB_AZUL = '29,78,216';
+  const LARANJA = '#ea580c', RGB_LARANJA = '234,88,12';
+  const MARROM = '#78350f', RGB_MARROM = '120,53,15';
+  const cantoDourado = cantoSvg('#f5d97e', '#d8b45c', '#e8cb7f');
+
+  const livros = {
+    animais: {
+      titulo: 'Animais',
+      folhas: [
+        // Contracapa interna + Página 1 (grade 2x2 com as fotos de Obyeté)
+        {
+          rotulo: 'Contracapa e Página 1 de 9', esq: 'Contracapa', dir: 'Página 1 de 9',
+          esquerda: `<div class='inside-cover h-full w-full flex flex-col items-center justify-center text-center p-6'>
+            <div class='forest-corner tl'>${cantoDourado}</div><div class='forest-corner tr'>${cantoDourado}</div><div class='forest-corner bl'>${cantoDourado}</div><div class='forest-corner br'>${cantoDourado}</div>
+            <div class='px-4 py-1 rounded-full border border-amber-300/50 bg-black/20 text-[11px] font-sans uppercase tracking-[0.22em] text-amber-200 mb-3'>Contracapa Interna</div>
+            <h3 class='text-3xl sm:text-4xl font-extrabold tracking-widest text-amber-200' style='font-family:Cinzel,serif'>ANIMAIS</h3>
+            <div class='w-24 h-0.5 bg-amber-300/65 my-3 rounded-full'></div>
+            <p class='text-base sm:text-lg text-amber-100/90 italic max-w-xs'>Um guia ilustrado da floresta com Obyeté, Dona e A.</p>
+            <div class='mt-5 text-left bg-black/25 border border-amber-300/35 rounded-xl px-5 py-3.5 text-xs sm:text-sm font-sans leading-relaxed'>
+              <strong class='text-amber-200 uppercase tracking-wider text-xs block mb-1'>Sumário:</strong>
+              • Pág. 1–3: <span class='text-blue-300 font-bold'>Obyeté (Arara-azul)</span><br>
+              • Pág. 4–6: <span class='text-orange-300 font-bold'>Dona (Onça-pintada)</span><br>
+              • Pág. 7–9: <span class='text-amber-200 font-bold'>A (Tamanduá-bandeira)</span></div></div>`,
+          direita: moldura(`<div class='h-full flex flex-col gap-2'>
+            <div class='flex items-baseline justify-between border-b-2 pb-1' style='border-color:rgba(${RGB_AZUL},0.35)'>
+              <h3 class='text-xl sm:text-2xl font-extrabold' style='font-family:Cinzel,serif;color:${AZUL}'>OBYETÉ</h3>
+              <span class='text-[11px] font-sans font-semibold text-amber-950/60'>Toque na foto para ampliar</span></div>
+            <div class='grid grid-cols-2 grid-rows-2 gap-2.5 flex-1 min-h-0'>
+              ${botaoFoto('1000024036.jpg', 'Obyeté comendo frutinha', RGB_AZUL)}
+              ${botaoFoto('1000024035.jpg', 'Obyeté dormindo no ninho', RGB_AZUL)}
+              ${botaoFoto('1000024034.jpg', 'Obyeté com pena branca', RGB_AZUL)}
+              ${botaoFoto('1000023933_3.jpg', 'Retrato de Obyeté', RGB_AZUL)}
+            </div></div>`)
+        },
+        // Página 2 (ficha técnica de Obyeté) + Página 3 (Você sabia? de Obyeté)
+        {
+          rotulo: 'Páginas 2 e 3 de 9', esq: 'Página 2 de 9', dir: 'Página 3 de 9',
+          esquerda: ficha(AZUL, RGB_AZUL, 'OBYETÉ', [
+            ['CARACTERÍSTICA', 'rápido, brincalhão, energético, muito inteligente'],
+            ['COMIDA', 'castanhas.'],
+            ['INSPIRAÇÃO PARA O NOME', 'vem do tupi-guarani, significa azul verdadeiro'],
+            ['ESPÉCIE DE INSPIRAÇÃO', 'arara-azul']
+          ]),
+          direita: sabia(AZUL, RGB_AZUL, 'OBYETÉ', 'Arara-azul', [
+            'A arara-azul-grande é a maior arara do mundo: mede cerca de 1 metro e abre as asas até 1,3 metro.',
+            'Vive no Pantanal, no Cerrado e na Amazônia, e pode passar dos 50 anos de vida.',
+            'O bico é tão forte que quebra castanhas e coquinhos duríssimos de palmeiras, como o acuri e a bocaiuva.',
+            'Os casais costumam ficar juntos a vida inteira.',
+            'Hoje é uma espécie ameaçada de extinção e protegida por projetos de conservação no Brasil.'
+          ])
+        },
+        // Página 4 (foto de Dona) + Página 5 (ficha técnica de Dona)
+        {
+          rotulo: 'Páginas 4 e 5 de 9', esq: 'Página 4 de 9', dir: 'Página 5 de 9',
+          esquerda: paginaFoto(LARANJA, RGB_LARANJA, 'DONA', '1000023932_2.jpg', 'Dona, a onça-pintada'),
+          direita: ficha(LARANJA, RGB_LARANJA, 'DONA', [
+            ['CARACTERÍSTICA', 'se estressa rápido e ama brincar de lutinha, estratégica'],
+            ['COMIDA', `<strong class='font-extrabold' style='color:${LARANJA}'>CARNES</strong>`],
+            ['INSPIRAÇÃO PARA O NOME', 'vem do ditado popular, Dona Onça, para pessoas bravas e sem paciência'],
+            ['ESPÉCIE DE INSPIRAÇÃO', 'onça-pintada']
+          ])
+        },
+        // Página 6 (Você sabia? de Dona) + Página 7 (foto de A)
+        {
+          rotulo: 'Páginas 6 e 7 de 9', esq: 'Página 6 de 9', dir: 'Página 7 de 9',
+          esquerda: sabia(LARANJA, RGB_LARANJA, 'DONA', 'Onça-pintada', [
+            'A onça-pintada é o maior felino das Américas: chega a 1,8 metro de corpo, sem contar a cauda, e a mais de 100 kg.',
+            'Tem uma das mordidas mais fortes entre os felinos e consegue até perfurar cascos de tartaruga.',
+            'Ao contrário de muitos gatos, adora água: nada muito bem e caça até jacarés e capivaras.',
+            'As manchas em forma de rosetas, com pintinhas dentro, são únicas em cada onça, como uma impressão digital.',
+            'Vive sozinha, caça de tocaia e precisa de proteção no Pantanal, na Amazônia e em outras florestas.'
+          ]),
+          direita: paginaFoto(MARROM, RGB_MARROM, 'A', '1000023934_2.jpg', 'A, o tamanduá-bandeira')
+        },
+        // Página 8 (ficha técnica de A) + Página 9 (Você sabia? de A)
+        {
+          rotulo: 'Páginas 8 e 9 de 9', esq: 'Página 8 de 9', dir: 'Página 9 de 9',
+          esquerda: ficha(MARROM, RGB_MARROM, 'A', [
+            ['CARACTERÍSTICA', 'é um bichinho muito curioso e esperto'],
+            ['COMIDA', 'insetos'],
+            ['INSPIRAÇÃO PARA O NOME', 'brincadeira popular “olha o tamanho do A”, que no som fica “olha o tamandoá”'],
+            ['ESPÉCIE DE INSPIRAÇÃO', 'tamanduá-bandeira']
+          ]),
+          direita: sabia(MARROM, RGB_MARROM, 'A', 'Tamanduá-bandeira', [
+            'O tamanduá-bandeira de verdade vive em campos e florestas da América do Sul e Central e pode passar de 2 metros de comprimento, contando a cauda.',
+            'Ele não tem dentes! Captura formigas e cupins com uma língua pegajosa de até 60 cm, que entra e sai cerca de 150 vezes por minuto.',
+            'Pode comer até 30 mil formigas e cupins em um único dia.',
+            'A cauda peluda funciona como um cobertor: ele se cobre com ela para dormir.',
+            'Os filhotes viajam nas costas da mãe durante vários meses.'
+          ])
+        }
+      ]
+    }
+  };
+
+  // Os outros livros da estante
+  function livroSimples(titulo, desc, cor) {
+    return { titulo, folhas: [{
+      rotulo: 'Contracapa e Página 1', esq: 'Contracapa', dir: 'Página 1',
+      esquerda: `<div class='inside-cover h-full w-full flex flex-col items-center justify-center text-center p-6' style='background:linear-gradient(135deg,${cor},#1c1612)'><h3 class='text-3xl font-extrabold tracking-widest text-amber-200' style='font-family:Cinzel,serif'>${titulo.toUpperCase()}</h3><div class='w-20 h-0.5 bg-amber-300/60 my-3'></div><p class='text-amber-100/85 italic'>${desc}</p></div>`,
+      direita: moldura(`<div class='h-full flex flex-col justify-center gap-3 px-2'><h3 class='text-2xl font-bold text-amber-950 border-b border-amber-900/25 pb-2' style='font-family:Cinzel,serif'>${titulo}</h3><p class='text-lg leading-relaxed text-[#2b1d14]'>${desc}</p><p class='text-sm font-sans text-amber-950/65 mt-2'>Este volume faz parte da estante da cabana.</p></div>`)
+    }] };
+  }
+  livros.botanica = livroSimples('Botânica', 'Anotações sobre árvores, palmeiras, acuri, bocaiuva e plantas nativas.', '#1f4e3d');
+  livros.contos = livroSimples('Contos', 'Pequenas histórias contadas ao redor da fogueira na beira da mata.', '#7c2d12');
+  livros.lendas = livroSimples('Lendas', 'Mitologia e narrativas tradicionais das florestas brasileiras.', '#4c1d95');
+  livros.diario = livroSimples('Diário', 'Registros de observação de campo e desenhos feitos à mão.', '#713f12');
+  livros.rios = livroSimples('Rios', 'Caminhos das águas do Pantanal, do Cerrado e da Amazônia.', '#0f766e');
+  livros.mapas = livroSimples('Mapas', 'Rotas ilustradas entre matas, trilhas e clareiras antigas.', '#881337');
+  livros.estrelas = livroSimples('Estrelas', 'Constelações visíveis em noites claras longe das luzes da cidade.', '#334155');
+
+  // ---- O leitor: abrir, virar as páginas, fechar ----
+  const $ = (id) => document.getElementById(id);
+  const overlay = $('book-overlay'), livroEl = $('open-book');
+  const pgEsq = $('page-left'), pgDir = $('page-right');
+  let livroAtual = 'animais', folhaAtual = 0, virando = false;
+
+  function desenharFolha() {
+    const l = livros[livroAtual], f = l.folhas[folhaAtual];
+    $('leitor-titulo').textContent = l.titulo;
+    $('leitor-indicador').textContent = f.rotulo + ' • folha ' + (folhaAtual + 1) + ' de ' + l.folhas.length;
+    $('left-content').innerHTML = f.esquerda;
+    $('right-content').innerHTML = f.direita;
+    $('left-foot').textContent = f.esq;
+    $('right-foot').textContent = f.dir;
+    const primeira = folhaAtual === 0, ultima = folhaAtual === l.folhas.length - 1;
+    ['anterior', 'anterior-m'].forEach((id) => { $(id).disabled = primeira; });
+    ['proxima', 'proxima-m'].forEach((id) => { $(id).disabled = ultima; });
+    pgEsq.classList.toggle('page-disabled', primeira);
+    pgDir.classList.toggle('page-disabled', ultima);
+  }
+  function abrirLivro(chave) {
+    livroAtual = chave; folhaAtual = 0; virando = false;
+    overlay.classList.add('open');
+    desenharFolha();
+  }
+  function fecharLivro() { overlay.classList.remove('open'); }
+  function virar(sentido) {
+    if (virando) return;
+    const l = livros[livroAtual];
+    const nova = folhaAtual + (sentido === 'proxima' ? 1 : -1);
+    if (nova < 0 || nova >= l.folhas.length) return;
+    virando = true;
+    const folha = document.createElement('div');
+    folha.className = 'turning-sheet ' + (sentido === 'proxima' ? 'forward' : 'backward');
+    livroEl.appendChild(folha);
+    setTimeout(() => { folhaAtual = nova; desenharFolha(); }, 260);
+    setTimeout(() => { folha.remove(); virando = false; }, 540);
+  }
+
+  // ---- Foto ampliada ----
+  const lightbox = $('lightbox');
+  function abrirFoto(arq, legenda) {
+    $('lightbox-stage').innerHTML = `<img src='${enviadas[arq] || arq}' data-arq='${arq}' alt='${legenda}' class='max-h-[78vh] w-auto rounded-xl border-2 border-amber-300/60 shadow-2xl object-contain bg-white/95 p-1' onerror='falhaFoto(this)'>`;
+    $('lightbox-legenda').textContent = legenda;
+    lightbox.classList.remove('hidden');
+    lightbox.classList.add('flex');
+  }
+  function fecharFoto() {
+    lightbox.classList.add('hidden');
+    lightbox.classList.remove('flex');
+    $('lightbox-stage').innerHTML = '';
+  }
+
+  // Toques: foto (captura antes de virar a página), livro da estante, páginas e botões
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-foto]');
+    if (b) { e.stopPropagation(); abrirFoto(b.dataset.foto, b.dataset.legenda); }
+  }, true);
+  document.addEventListener('click', (e) => {
+    const l = e.target.closest('[data-livro]');
+    if (l) abrirLivro(l.dataset.livro);
+  });
+  pgEsq.addEventListener('click', () => virar('anterior'));
+  pgDir.addEventListener('click', () => virar('proxima'));
+  $('anterior').onclick = () => virar('anterior');
+  $('proxima').onclick = () => virar('proxima');
+  $('anterior-m').onclick = () => virar('anterior');
+  $('proxima-m').onclick = () => virar('proxima');
+  $('fechar-livro').onclick = fecharLivro;
+  $('fechar-foto').onclick = fecharFoto;
+  lightbox.addEventListener('click', (e) => { if (e.target === lightbox) fecharFoto(); });
+  window.addEventListener('keydown', (e) => {
+    if (!lightbox.classList.contains('hidden')) { if (e.key === 'Escape') fecharFoto(); return; }
+    if (!overlay.classList.contains('open')) return;
+    if (e.key === 'Escape') fecharLivro();
+    if (e.key === 'ArrowRight') virar('proxima');
+    if (e.key === 'ArrowLeft') virar('anterior');
+  });
+
+  // + Fotos: escolher fotos do aparelho para ver no livro Animais (só nesta visita)
+  $('foto-local').addEventListener('change', (e) => {
+    const arquivos = Array.from(e.target.files || []);
+    const alvos = ['1000024036.jpg', '1000024035.jpg', '1000024034.jpg', '1000023933_3.jpg', '1000023932_2.jpg', '1000023934_2.jpg'];
+    let feitos = 0;
+    arquivos.forEach((arq, i) => {
+      const leitor = new FileReader();
+      leitor.onload = () => {
+        enviadas[RESERVA[arq.name] !== undefined ? arq.name : alvos[i % alvos.length]] = leitor.result;
+        feitos++;
+        if (feitos === arquivos.length && livroAtual === 'animais') desenharFolha();
+      };
+      leitor.readAsDataURL(arq);
+    });
+    e.target.value = '';
+  });
+</script>
+</body>
+</html>
