@@ -33,7 +33,7 @@
       ]
     },
     arara: {
-      arq: 'BLUE.jpeg', nome: 'Blue', especie: 'Arara-azul',
+      arq: 'BLUE.jpeg', nome: 'Obyeté', especie: 'Arara-azul',
       pers: 'É um bichinho que ama aprontar e pregar peças, muito inteligente e ama castanhas.',
       fatos: [
         'A arara-azul-grande é a maior arara do mundo: mede cerca de 1 metro e abre as asas até 1,3 metro.',
@@ -56,7 +56,7 @@
     }
   };
   MOVEIS.tamandua = { nome: 'A (tamanduá)', preco: PRECO_PET, w: 55, h: 82, pet: true };
-  MOVEIS.arara = { nome: 'Blue (arara-azul)', preco: PRECO_PET, w: 55, h: 82, pet: true };
+  MOVEIS.arara = { nome: 'Obyeté (arara-azul)', preco: PRECO_PET, w: 55, h: 82, pet: true };
   MOVEIS.onca = { nome: 'Dona (onça-pintada)', preco: PRECO_PET, w: 55, h: 82, pet: true };
   const POSICOES_PETS = [[300, 700], [410, 728], [520, 700]];
 
