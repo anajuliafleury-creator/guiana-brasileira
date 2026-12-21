@@ -5,7 +5,7 @@
 <meta name='viewport' content='width=device-width, initial-scale=1.0'>
 <title>Estante de livros</title>
 <script src='https://cdn.tailwindcss.com'></script>
-<link href='https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600;700;800&display=swap' rel='stylesheet'>
+<link href='https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600;700;800&family=Kalam:wght@400;700&display=swap' rel='stylesheet'>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; min-height: 100vh; font-family: 'Inter', sans-serif; background: radial-gradient(circle at 50% 25%, #634028 0%, #2b180c 68%, #170c05 100%); color: #f6ead4; overflow-x: hidden; }
@@ -46,13 +46,22 @@
     .page-leaf.page-right { border-radius: 0 0 8px 8px; }
     .turning-sheet { display: none; }
   }
+  .forest-page-frame { border: 3px double #b8893b; border-radius: 16px; padding: 24px 22px; box-shadow: inset 0 0 0 5px rgba(255,250,235,0.9), inset 0 0 0 6px rgba(58,125,92,0.55), inset 0 0 28px rgba(184,137,59,0.22); }
+  .forest-corner { width: 58px; height: 58px; opacity: 1; }
+  .velho { background: linear-gradient(135deg,#5a3a1c,#2e1c0c) !important; }
+  .velho .page-leaf { background: radial-gradient(circle at 82% 16%, rgba(139,90,30,0.28), transparent 14%), radial-gradient(circle at 12% 84%, rgba(120,75,25,0.3), transparent 20%), radial-gradient(ellipse at center, #f0dc9c 45%, #d9b766 85%, #a9803c 100%); border: 0; border-radius: 0; box-shadow: none; }
+  .velho .turning-sheet { background: #e3c77e; }
+  .diario { font-family: 'Kalam', cursive; color: #3d2710; height: 100%; min-height: 470px; display: flex; flex-direction: column; justify-content: space-evenly; gap: 14px; padding: 30px 28px 34px; }
+  .diario h4 { font-weight: 700; font-size: 1.1rem; margin: 0 0 4px; border-bottom: 1px solid rgba(90,55,20,0.4); }
+  .diario p { margin: 0; font-size: 1.05rem; line-height: 1.55; }
+  .diario .capitulo { text-align: center; font-family: 'Cinzel', serif; font-weight: 800; color: #7a1f12; letter-spacing: 0.15em; }
 </style>
 </head>
 <body class='flex flex-col items-center px-3 py-4 sm:px-6 sm:py-6'>
 
   <header class='w-full max-w-5xl text-center mb-4'>
     <h1 class='text-2xl sm:text-3xl font-extrabold tracking-wide text-amber-200' style='font-family: Cinzel, serif;'>Estante de livros</h1>
-    <p class='text-sm text-amber-100/85 mt-1'>Toque no livro azul <strong class='text-blue-300'>Animais</strong> para abrir e virar as páginas.</p>
+    <p class='text-sm text-amber-100/85 mt-1'>Toque no livro azul <strong class='text-blue-300'>Animais</strong> ou no <strong class='text-amber-300'>Diário</strong> para abrir e virar as páginas.</p>
   </header>
 
   <main class='w-full max-w-5xl shelf-wall rounded-2xl p-4 sm:p-8'>
@@ -69,7 +78,7 @@
     </div>
     <div class='wooden-plank rounded-md mb-8'></div>
     <div class='flex items-end justify-around gap-3 sm:gap-5 px-2 sm:px-6 pt-6 pb-0 min-h-[250px] flex-wrap sm:flex-nowrap'>
-      <button type='button' class='book-spine' data-livro='diario' style='height:236px;width:62px;background:linear-gradient(90deg,#713f12 0%,#a16207 50%,#532d0c 100%);--accent:#f5e1a4;'><span class='spine-tooltip'>Diário de campo</span><span class='spine-title text-amber-100'>Diário</span></button>
+      <button type='button' class='book-spine' data-livro='diario' style='height:236px;width:62px;background:linear-gradient(90deg,#713f12 0%,#a16207 50%,#532d0c 100%);--accent:#f5e1a4;'><span class='spine-tooltip'>Diário do pescador</span><span class='spine-title text-amber-100'>Diário</span></button>
       <button type='button' class='book-spine' data-livro='rios' style='height:248px;width:68px;background:linear-gradient(90deg,#0f766e 0%,#14b8a6 50%,#0b524c 100%);--accent:#e8d39a;'><span class='spine-tooltip'>Rios do Brasil</span><span class='spine-title text-amber-100'>Rios</span></button>
       <button type='button' class='book-spine' data-livro='mapas' style='height:228px;width:64px;background:linear-gradient(90deg,#881337 0%,#be123c 50%,#630c27 100%);--accent:#f0cc75;'><span class='spine-tooltip'>Mapas antigos • Trilhas</span><span class='spine-title text-amber-100'>Mapas</span></button>
       <button type='button' class='book-spine' data-livro='estrelas' style='height:240px;width:66px;background:linear-gradient(90deg,#334155 0%,#475569 50%,#1e293b 100%);--accent:#e6cb88;'><span class='spine-tooltip'>Atlas do céu • Estrelas</span><span class='spine-title text-amber-100'>Estrelas</span></button>
@@ -124,7 +133,7 @@
       <path d='M10 38 C2 32, 2 22, 12 20 C14 28, 12 34, 10 38 Z' fill='${folhaA}' stroke='${traco}' stroke-width='1'/>
       <path d='M22 24 C16 14, 22 6, 30 8 C28 16, 26 20, 22 24 Z' fill='${folhaB}' stroke='${traco}' stroke-width='1'/>
       <path d='M36 14 C36 6, 44 4, 48 10 C44 14, 40 15, 36 14 Z' fill='${folhaA}' stroke='${traco}' stroke-width='1'/>
-      <circle cx='15' cy='15' r='2.2' fill='#8b5e34'/><circle cx='28' cy='10' r='1.8' fill='#d97706'/></svg>`;
+      <g fill='#f4c95d' stroke='#8b5e34' stroke-width='0.8'><circle cx='15' cy='10' r='3'/><circle cx='20' cy='14' r='3'/><circle cx='18' cy='20' r='3'/><circle cx='12' cy='20' r='3'/><circle cx='10' cy='14' r='3'/></g><circle cx='15' cy='15' r='3' fill='#c2410c'/><circle cx='28' cy='10' r='1.8' fill='#d97706'/></svg>`;
   }
   function moldura(interno) {
     const s = cantoSvg();
@@ -202,11 +211,8 @@
             <div class='flex items-baseline justify-between border-b-2 pb-1' style='border-color:rgba(${RGB_AZUL},0.35)'>
               <h3 class='text-xl sm:text-2xl font-extrabold' style='font-family:Cinzel,serif;color:${AZUL}'>OBYETÉ</h3>
               <span class='text-[11px] font-sans font-semibold text-amber-950/60'>Toque na foto para ampliar</span></div>
-            <div class='grid grid-cols-2 grid-rows-2 gap-2.5 flex-1 min-h-0'>
-              ${botaoFoto('1000024036.jpg', 'Obyeté comendo frutinha', RGB_AZUL)}
-              ${botaoFoto('1000024035.jpg', 'Obyeté dormindo no ninho', RGB_AZUL)}
-              ${botaoFoto('1000024034.jpg', 'Obyeté com pena branca', RGB_AZUL)}
-              ${botaoFoto('1000023933_3.jpg', 'Retrato de Obyeté', RGB_AZUL)}
+            <div class='flex-1 min-h-0 flex items-center justify-center'>
+              ${botaoFoto('1000023933_3.jpg', 'Retrato de Obyeté', RGB_AZUL, 'w-full h-full max-h-[410px]')}
             </div></div>`)
         },
         // Página 2 (ficha técnica de Obyeté) + Página 3 (Você sabia? de Obyeté)
@@ -286,6 +292,100 @@
   livros.mapas = livroSimples('Mapas', 'Rotas ilustradas entre matas, trilhas e clareiras antigas.', '#881337');
   livros.estrelas = livroSimples('Estrelas', 'Constelações visíveis em noites claras longe das luzes da cidade.', '#334155');
 
+  // ---- Diário do pescador: 2 dias por página ----
+  const OUTUBRO = `Vento fraco vindo das montanhas. Limpei o convés logo cedo e consertei duas linhas arrebentadas. Peixe pouco, mas deu para o caldo da noite.
+Amanheceu com geada fina no píer. Tive que jogar água morna na trava do barco. O silêncio da baía estava bom de ouvir.
+Fui até a vila buscar sal e corda nova. O ferreiro reclamou do frio; eu disse que o inverno nem começou direito.
+Dia de rede. Peguei três tainhas gordas e um bocado de alga. Deixei a rede secando nas estacas perto da cabana.
+Chuva fina a manhã inteira. Fiquei dentro da cabana afiando anzol e tomando café ralo. Nenhum barco saiu hoje.
+O céu abriu depois do almoço. Os pinheiros lá em cima estavam com as pontas bem brancas. Senti cheiro de lenha queimada vindo da vila.
+Um cachorro magro apareceu cheirando os restos de peixe no cais. Joguei uma cabeça de sardinha para ele e foi embora correndo.
+Mar agitado perto das pedras. Resolvi não arriscar longe da margem. Remendei um rasgo na bota esquerda com borracha velha.
+Passei o dia inteiro pintando a lateral do barco com tinta azul que sobrou do ano passado. Cheiro forte, mas o casco precisava.
+A tinta secou bem com o vento seco. Joguei uma linha da beira do píer só para passar o tempo. Só peguei lodo.
+Nevoeiro baixo pela manhã. Não dava para ver nem a curva da montanha. Voltei para a cabana e ouvi o rádio chiando baixo.
+Dia de sorte: a maré trouxe um cardume bom. Voltei cedo com o balde cheio e troquei dois peixes por pão quente na vila.
+A madeira do terceiro degrau do píer está frouxa. Martelei dois pregos novos antes que eu mesmo caia na água gelada.
+Nada de diferente hoje. Água parada como espelho, céu azul lavado e o barulho de sempre dos pinheiros balançando.
+As mãos estão doendo do frio. Esquentei uma pedra na lareira e enrolei num pano para deixar perto dos pés. Dormi bem.
+Uma gaivota teimosa tentou roubar meu almoço na bancada do cais. Bati a mão na madeira e ela saiu gritando.
+Limpei a chaminé da cabana. Saiu muita fuligem velha. Agora o fogo puxa direito e não enche o quarto de fumaça.
+Fui até a loja de móveis ver se tinham sobras de tábua barata. Não comprei nada, só fiquei olhando e conversando com o dono.
+Vento cortante o dia todo. Pesquei só uma hora de manhã e voltei correndo. A sopa de cebola salvou o resto do dia.
+Notei que o lampião da porta está com o vidro trincado. Por enquanto aguenta, mas preciso lembrar de trocar antes da primeira nevasca forte.
+Dia calmo demais. Nem as gaivotas fizeram barulho. Fiquei sentado na varanda lendo um jornal velho de semanas atrás.
+Consertei a dobradiça da porta da cabana com um pouco de óleo de peixe. Parou de ranger, finalmente.
+A água da beira começou a formar casquinha fina de gelo de madrugada. Quando o sol bateu, derreteu tudo.
+Boa pescaria hoje perto do recife baixo. Separei os menores para secar no sal. O inverno vai ser longo.
+Passei a tarde cortando lenha atrás da cabana. Empilhei tudo debaixo da lona para não molhar com a neve que vem por aí.
+Dia sem vento e sem peixe. Limpei as facas, organizei as boias por tamanho e fui dormir antes de escurecer direito.
+Um casal da vila passou pelo cais tirando foto da montanha. Perguntaram se o peixe estava bom; respondi que já esteve melhor.
+O céu fechou em cinza chumbo à tarde. Prendi o barco com nó duplo por garantia. Ouvi o vento uivar entre os pinheiros.
+Nenhuma chuva, só um frio seco que entra pelo casaco. Troquei a corda da âncora que já estava desfiando perto da argola.
+Último dia calmo do mês, parece. A água estava limpa e o cais, vazio como sempre. Jantei cedo e fechei a porta com o ferrolho. Nada fora do lugar.`.split('\n');
+  const NOVEMBRO = `Amanheceu sem gaivotas no píer. Estranho, mas o mar estava calmo e consegui puxar duas cestas.
+Encontrei pegadas limpas na neve fresca, bem perto da cabana. Não pareciam de bota de pescador.
+Um barco cinza ficou parado além do recife durante a tarde. Não lançou rede nenhuma.
+Passaram dois homens pelo cais de casaco escuro abotoado até o queixo. Não olharam para o peixe.
+O rádio apitou três vezes curtas à meia-noite e calou. Nunca tinha ouvido aquele sinal por aqui.
+Um dos postes perto da estrada tinha um risco branco recente. Alguém marcou o caminho.
+A porta do armazém velho estava encostada quando cheguei. Jurei que tinha passado o trinco.
+O cheiro de maresia sumiu por um instante e deu lugar a ozono e papel seco.
+Vi os de preto subindo a trilha dos pinheiros em silêncio. Não carregavam lanterna, mas não tropeçavam.
+Um deles deixou cair um cartão duro sem nome perto da água. O papel não molhou nem sequer nas bordas.
+Eles não pescam. Ficam horas no píer fingindo consertar rede, mas o olhar nunca desce para a água.
+Ouvi passos abafados debaixo das tábuas do cais. Como se houvesse um teto oco sob o gelo.
+Na vila, ninguém quis comentar o carro preto parado perto da hamburgueria. Mudaram de assunto depressa.
+Acho que há gente dos de preto — ou coisa pior — escondida por aqui. Não é o tipo de segredo que se guarda em baú.
+Descobri um rabisco no verso do meu mapa antigo: uma seta pequena aponta para o próprio traçado, não para o mar.
+Eles sabem quando eu saio. Toda vez que acendo o lampião, uma sombra recua atrás dos pinheiros.
+Tranquei a cabana com duas voltas e ainda assim ouvi o trinco estalar lá fora de madrugada.
+Não fui até o recife. Do alto da montanha, parecia haver luzes frias piscando onde não existe vila.
+Rasgaram o isco das minhas caixas, mas não levaram um único peixe. Estavam procurando outra coisa.
+Se você achou este caderno, não procure por uma porta comum. Dizem que o teste deles se responde ao clicar no mapa.
+Meu nome apareceu numa folha molhada na margem, riscado a lápis. Não sei quem escreve mais neste cais.
+Eles deixaram um aviso sem palavras: o banco onde eu sempre sento estava virado exatamente para o norte.
+A mão treme tanto que mal consigo atar o nó da âncora. O frio já não vem só do vento.
+O questionário deles não perdoa pressa. Exige atenção de falcão — vais ter de olhar para além da razão.
+Vieram até a soleira. Não bateram; apenas esperaram até o fogo da lareira diminuir.
+Disseram-me que eu sabia demais para continuar sendo só um velho do cais.
+Ou eu me torno um dos de preto, ou deixo de ser qualquer coisa neste continente.
+Eles não querem um pescador. Querem alguém que entenda o que o mapa esconde quando ninguém mais acredita.
+Se o teu aparelho acender com o selo de agente secreto, guarda o fôlego: só depois disso o quadro deixa de ser pintura.
+Última página antes do silêncio. Se eu não voltar amanhã, clica no mapa — e não confies no óbvio.`.split('\n');
+  livros.diario = (function () {
+    const dias = OUTUBRO.map((t, i) => [(i + 1) + ' de outubro', t]).concat(NOVEMBRO.map((t, i) => [(i + 1) + ' de novembro', t]));
+    const paginas = [];
+    for (let i = 0; i < dias.length; i += 2) {
+      paginas.push(`<div class='diario'>` + dias.slice(i, i + 2).map(([data, texto]) =>
+        (data === '9 de novembro' ? `<div class='capitulo'>SUSPEITA</div>` : '') + `<div><h4>${data}</h4><p>${texto}</p></div>`).join('') + `</div>`);
+    }
+    const total = paginas.length;
+    const capa = `<div class='diario' style='text-align:center;justify-content:center'><div class='capitulo' style='font-size:2.2rem'>DIÁRIO</div><p>Anotações de um velho pescador do cais</p><p>❄ ⚓ ❄</p></div>`;
+    const todas = [capa, ...paginas, `<div class='diario' style='justify-content:center;text-align:center'><p>…</p></div>`];
+    const nome = (n) => n === 0 ? 'Contracapa' : n > total ? '' : 'Página ' + n;
+    const folhas = [];
+    for (let n = 0; n < todas.length; n += 2) {
+      folhas.push({ rotulo: [nome(n), nome(n + 1)].filter(Boolean).join(' e '), esq: nome(n), dir: nome(n + 1), esquerda: todas[n], direita: todas[n + 1] });
+    }
+    return { titulo: 'Diário', folhas };
+  })();
+
+  // Bordas rasgadas: um contorno irregular em cada folha do Diário
+  function rasgo(lado) {
+    const p = [], d = (i) => ((i * 7 + i * i * 3) % 11) * 0.22;
+    for (let i = 0; i <= 30; i++) p.push(`${i * 100 / 30}% ${d(i)}%`);
+    for (let i = 1; i <= 30; i++) p.push(`${100 - (lado === 'dir' ? d(i + 4) : 0)}% ${i * 100 / 30}%`);
+    for (let i = 29; i >= 0; i--) p.push(`${i * 100 / 30}% ${100 - d(i + 2)}%`);
+    for (let i = 29; i > 0; i--) p.push(`${lado === 'esq' ? d(i + 6) : 0}% ${i * 100 / 30}%`);
+    return `polygon(${p.join(',')})`;
+  }
+  function rasgarFolhas(velho) {
+    document.getElementById('open-book').classList.toggle('velho', velho);
+    document.getElementById('page-left').style.clipPath = velho ? rasgo('esq') : '';
+    document.getElementById('page-right').style.clipPath = velho ? rasgo('dir') : '';
+  }
+
   // ---- O leitor: abrir, virar as páginas, fechar ----
   const $ = (id) => document.getElementById(id);
   const overlay = $('book-overlay'), livroEl = $('open-book');
@@ -300,6 +400,7 @@
     $('right-content').innerHTML = f.direita;
     $('left-foot').textContent = f.esq;
     $('right-foot').textContent = f.dir;
+    rasgarFolhas(livroAtual === 'diario');
     const primeira = folhaAtual === 0, ultima = folhaAtual === l.folhas.length - 1;
     ['anterior', 'anterior-m'].forEach((id) => { $(id).disabled = primeira; });
     ['proxima', 'proxima-m'].forEach((id) => { $(id).disabled = ultima; });
@@ -368,7 +469,7 @@
   // + Fotos: escolher fotos do aparelho para ver no livro Animais (só nesta visita)
   $('foto-local').addEventListener('change', (e) => {
     const arquivos = Array.from(e.target.files || []);
-    const alvos = ['1000024036.jpg', '1000024035.jpg', '1000024034.jpg', '1000023933_3.jpg', '1000023932_2.jpg', '1000023934_2.jpg'];
+    const alvos = ['1000023933_3.jpg', '1000023932_2.jpg', '1000023934_2.jpg'];
     let feitos = 0;
     arquivos.forEach((arq, i) => {
       const leitor = new FileReader();
