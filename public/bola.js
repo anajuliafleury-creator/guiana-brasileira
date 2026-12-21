@@ -1,11 +1,12 @@
-// Jogo da bola de hamster (parede de vidro do Pet Shop): fases em água, lava e neve; a bandeira é o ponto de salvamento
+// Jogo da bola de hamster (parede de vidro do Pet Shop): fases em água, lava, neve e deserto; a bandeira é o ponto de salvamento
 (function () {
   const W = 560, H = 320, R = 18, G = 0.34, A = 0.17, VMAX = 7.4, LIQ = 290;
   const ORDEM = ['tamandua', 'arara', 'onca'];
   const NOMES_PETS = { tamandua: 'A', arara: 'Blue', onca: 'Dona' };
-  const TEMAS = ['agua', 'lava', 'neve'];
-  const NOME_TEMA = { agua: 'Água', lava: 'Lava', neve: 'Neve' };
-  const CEU = { agua: ['#5c94fc', '#a6d1ff'], lava: ['#3b1a2e', '#f08a3c'], neve: ['#b9c9e6', '#f0f6ff'] };
+  // fase 1 é a água de sempre; da 2 em diante repete: lava, neve, deserto, lava com jatos, água com jatos
+  const CICLO = ['lava', 'neve', 'deserto', 'lava', 'agua'];
+  const NOME_TEMA = { agua: 'Água', lava: 'Lava', neve: 'Neve', deserto: 'Deserto' };
+  const CEU = { agua: ['#5c94fc', '#a6d1ff'], lava: ['#3b1a2e', '#f08a3c'], neve: ['#b9c9e6', '#f0f6ff'], deserto: ['#f6b25e', '#ffe9bd'] };
   const sorteio = (sem) => { let s = sem * 9301 + 49297; return () => { s = (s * 9301 + 49297) % 233280; return s / 233280; }; };
 
   // Fase 1: o chão de sempre ([x0, y0, x1, y1]); onde não tem chão é buraco. As rampas dão o impulso do pulo.
@@ -18,87 +19,88 @@
     [3200, 250, 3700, 250]
   ];
 
-  // Neve: o bloco fica fechado, racha e abre de vez em quando
-  function estadoNeve(s, t) {
-    const p = (t + s.ph) % s.per;
-    return p < s.per * 0.62 ? 0 : p < s.per * 0.78 ? 1 : 2;
-  }
+  const QUEBRA = 60, CACTO = 190; // quadros que a neve aguenta; altura do topo do cacto
   function terrenoEm(f, x, t) {
     for (let i = 0; i < f.segs.length; i++) {
       const s = f.segs[i];
       let x0 = s.x0, x1 = s.x1;
       if (s.mov) { const d = s.mov.amp * Math.sin((t / s.mov.per) * 6.2832 + s.mov.ph); x0 += d; x1 += d; }
       if (x < x0 || x > x1) continue;
-      if (s.tipo === 'neve' && estadoNeve(s, t) === 2) continue;
+      if (s.q && s.q.tempo >= QUEBRA) continue;
       const d = (s.y1 - s.y0) / (x1 - x0);
-      return { y: s.y0 + d * (x - x0), s: d };
+      return { y: s.y0 + d * (x - x0), s: d, seg: s };
     }
     return null;
   }
-  // Moedinhas: grupos de 1 a 4, bem espaçados
-  function moedasDe(f, rnd) {
+  // Moedinhas: no chão só onde há terra firme (um pouco acima dela) e no ar no caminho do pulo
+  function moedasDe(f) {
     const ms = [];
-    let cx = 220;
-    while (cx < f.fim - 120) {
-      const tam = 1 + Math.floor(rnd() * 4);
-      for (let i = 0; i < tam; i++) {
-        const px = cx + i * 38;
-        const tr = terrenoEm(f, px, 0);
-        ms.push({ x: px, y: (tr ? tr.y : 235) - 30 });
-      }
-      cx += tam * 38 + 220 + Math.floor(rnd() * 180);
+    for (let px = 220; px < f.fim - 120; px += 38) {
+      if (Math.floor(px / 190) % 2) continue;
+      const tr = [px - 14, px, px + 14].map((a) => terrenoEm(f, a, 0));
+      if (tr.some((a) => !a || a.seg.plat)) continue;
+      ms.push({ x: px, y: Math.min(tr[0].y, tr[1].y, tr[2].y) - 24 });
     }
-    return ms;
+    return ms.concat(f.noAr);
   }
 
-  // Cada bandeira passada é uma fase nova: água, lava, neve, e de novo. Quanto maior a fase, mais difícil.
+  // Cada bandeira passada é uma fase nova. Quanto maior a fase, mais difícil.
   function criarFase(n) {
-    const tema = TEMAS[(n - 1) % 3];
+    const tema = n === 1 ? 'agua' : CICLO[(n - 2) % 5];
+    const jatos = n > 1 && (n - 2) % 5 >= 3;
     const rnd = sorteio(n * 7 + 3);
-    const segs = [], perigos = [];
+    const segs = [], perigos = [], noAr = [];
     const seg = (x0, y0, x1, y1, extra) => { segs.push(Object.assign({ x0, y0, x1, y1 }, extra || {})); return x1; };
     let fim;
     if (n === 1) {
       FASE1.forEach((s) => seg(s[0], s[1], s[2], s[3]));
       fim = 3500;
     } else {
-      const extra = Math.min(30, 10 * (n - 1));
-      const buracos = Math.min(9, 3 + n);
+      const buracos = Math.min(7, 3 + Math.floor(n / 2));
       let x = seg(0, 250, 400, 250);
       for (let i = 0; i < buracos; i++) {
-        x = seg(x, 250, x + 160 + Math.floor(rnd() * 180), 250);
-        if (rnd() < 0.5) { x = seg(x, 250, x + 70, 215); x = seg(x, 215, x + 70, 250); }
-        x = seg(x, 250, x + 110, 200); // rampa: o impulso do pulo
-        if (tema === 'neve') {
-          // blocos de neve em sequência: abrem de vez em quando, então é passar rápido
-          const k = 2 + Math.floor(n / 3);
-          const gx = x + 50;
-          for (let b = 0; b < k; b++) seg(gx + b * 90, 250, gx + (b + 1) * 90, 250, { tipo: 'neve', per: Math.max(150, 270 - 12 * n), ph: Math.floor(rnd() * 200) });
-          x = gx + k * 90;
+        x = seg(x, 250, x + (jatos ? 420 : 220) + Math.floor(rnd() * 140), 250); // espaço para pegar impulso (e para parar antes do jato)
+        if (tema === 'deserto') {
+          // rampa alta: tem que pular alto para passar por cima dos cactos
+          x = seg(x, 250, x + 130, 180);
+          const gap = 160 + Math.floor(rnd() * 15);
+          perigos.push({ tipo: 'cacto', x: x + gap / 2 });
+          noAr.push({ x: x + gap / 2, y: 140 });
+          x += gap;
+        } else if (jatos) {
+          x = seg(x, 250, x + 110, 200);
+          const gap = 135 + Math.floor(rnd() * 25);
+          perigos.push({ tipo: 'jato', x: x + gap / 2, per: 210, ph: Math.floor(rnd() * 210) });
+          noAr.push({ x: x + gap / 2, y: 170 });
+          x += gap;
         } else {
-          const gap = 120 + extra + Math.floor(rnd() * 25);
-          const gx0 = x, gx1 = x + gap;
-          // lava: uma ponte de madeira no fim do buraco, é preciso pular nela
-          if (tema === 'lava') seg(gx0 + gap * Math.min(0.65, 0.4 + 0.03 * n), 250, gx1, 250, { tipo: 'ponte' });
-          // água, a partir da fase 4: plataforma que vai e volta no meio do buraco
-          if (tema === 'agua' && n >= 4) seg(gx0 + gap / 2 - 45, 250, gx0 + gap / 2 + 45, 250, { mov: { amp: Math.max(8, gap / 2 - 60), per: 200 + Math.floor(rnd() * 60), ph: rnd() * 6 } });
-          // bichos que pulam do líquido: peixes (água, fase 4 em diante) e bolas de fogo (lava, fase 5 em diante)
-          if ((tema === 'agua' && n >= 4) || (tema === 'lava' && n >= 5)) perigos.push({ x: gx0 + gap / 2, per: 150 + Math.floor(rnd() * 60), ph: Math.floor(rnd() * 100), tipo: tema });
-          x = gx1;
+          // lava e neve: buraco, plataforma no ar, outro buraco
+          x = seg(x, 250, x + 110, 200);
+          const vao = 90 + Math.min(20, 2 * n), a = x + vao;
+          const extra = { plat: true };
+          if (tema === 'neve') extra.q = { tempo: 0 };
+          seg(a, 225, a + 100, 225, extra);
+          seg(a + 100, 225, a + 170, 195, extra);
+          noAr.push({ x: x + vao / 2, y: 172 }, { x: a + 60, y: 201 }, { x: a + 170 + vao / 2, y: 168 });
+          x = a + 170 + vao;
         }
       }
       x = seg(x, 250, x + 500, 250);
       fim = x - 250;
     }
-    const f = { n, tema, segs, perigos, fim };
-    f.moedas = moedasDe(f, rnd);
+    const f = { n, tema, segs, perigos, noAr, fim };
+    f.moedas = moedasDe(f);
     return f;
   }
 
-  function posPerigo(p, t) {
+  // Jato: fica quieto, borbulha avisando e depois espirra. Devolve 0, 1 (aviso) ou 2 (espirrando)
+  function estadoJato(p, t) {
     const k = (t + p.ph) % p.per;
-    if (k > 50) return null;
-    return [p.x, LIQ - 105 * Math.sin((Math.PI * k) / 50)];
+    return k >= p.per - 70 ? 2 : k >= p.per - 115 ? 1 : 0;
+  }
+  function tocou(p, x, y, t) {
+    if (p.tipo === 'cacto') return Math.abs(x - p.x) < 12 + R * 0.6 && y + R * 0.8 > CACTO;
+    return estadoJato(p, t) === 2 && Math.abs(x - p.x) < 14 + R * 0.6 && y + R > 90;
   }
 
   const pegas = () => (window.PETS_DADOS || {});
@@ -172,7 +174,7 @@
       c0.style.cssText = 'display:block;margin:0 auto;width:min(100%,560px);border-radius:10px;background:#5c94fc';
       const c = c0.getContext('2d');
       const dica = document.createElement('div');
-      dica.textContent = 'Segure ▶ para pegar impulso e suba nas rampas para pular! Passe a bandeira para salvar.';
+      dica.textContent = 'Segure ▶ para pegar impulso e suba nas rampas para pular! Quando borbulhar, espere o jato passar. Passe a bandeira para salvar.';
       dica.style.cssText = 'margin:8px 0;font-size:13px;opacity:0.85;text-align:center';
       const botoes = document.createElement('div');
       botoes.style.cssText = 'display:flex;gap:12px;justify-content:center;max-width:560px;margin:0 auto';
@@ -211,7 +213,7 @@
       let x = 60, y = 250 - R, vx = 0, vy = 0, aereo = false, rot = 0, olhando = 1;
       let t = 0, aviso = '', avisoT = 0, fim = false;
 
-      function posicionar() { x = 60; y = 250 - R - 2; vx = 0; vy = 0; aereo = false; }
+      function posicionar() { x = 60; y = 250 - R - 2; vx = 0; vy = 0; aereo = false; fase.segs.forEach((s) => { if (s.q) s.q.tempo = 0; }); }
       function novaFase(n) {
         fase = criarFase(n);
         moedas = fase.moedas.map((m) => ({ x: m.x, y: m.y, pego: false }));
@@ -254,11 +256,22 @@
         if (!aereo) { const tr0 = terrenoEm(fase, x, t); if (tr0) vx += (G * tr0.s) / (1 + tr0.s * tr0.s); }
         vx = Math.max(-VMAX, Math.min(VMAX, vx));
         vy += G;
+        const antesX = x, antesY = y;
         x += vx; y += vy;
         if (x < R) { x = R; vx = 0; }
         // a bola segue a inclinação do chão; se o chão acaba ou desce rápido, ela voa (é o pulo)
-        const tr = terrenoEm(fase, x, t);
-        if (tr && y + R >= tr.y) { y = tr.y - R; vy = tr.s * vx; aereo = false; } else aereo = true;
+        let tr = terrenoEm(fase, x, t);
+        if (tr && antesY + R > tr.y + 14) {
+          // veio por baixo: a plataforma no ar não puxa para cima; a parede de terra segura a bola
+          if (!tr.seg.plat) { x = antesX; vx = 0; }
+          tr = null;
+        }
+        if (tr && y + R >= tr.y) {
+          y = tr.y - R; vy = tr.s * vx; aereo = false;
+          if (tr.seg.q) tr.seg.q.tempo++;
+        } else aereo = true;
+        // neve que já rachou continua quebrando mesmo se você sair dela
+        fase.segs.forEach((s, i) => { const q = s.q; if (q && q.tempo >= 30 && q.tempo < QUEBRA && (!tr || tr.seg.q !== q) && fase.segs.findIndex((o) => o.q === q) === i) q.tempo += 0.25; });
         rot += vx / R;
         if (Math.abs(vx) > 0.2) olhando = vx > 0 ? 1 : -1;
         moedas.forEach((m) => {
@@ -268,31 +281,30 @@
             localStorage.setItem('bolaMoedas', Number(localStorage.getItem('bolaMoedas') || 0) + 1);
           }
         });
-        fase.perigos.forEach((p) => {
-          const q = posPerigo(p, t);
-          if (q && Math.hypot(q[0] - x, q[1] - y) < R + 10) morrer('Ai! Um bicho pulou na bola.');
-        });
-        if (!tr && y + R > LIQ) morrer(fase.tema === 'lava' ? 'Caiu na lava!' : fase.tema === 'neve' ? 'Caiu no gelo!' : 'Caiu na água!');
+        const batido = fase.perigos.find((p) => tocou(p, x, y, t));
+        if (batido) morrer(batido.tipo === 'cacto' ? 'Ai! Espetou no cacto.' : fase.tema === 'lava' ? 'A lava espirrou em você!' : 'O jato de água te pegou!');
+        else if (aereo && y + R > LIQ) morrer({ lava: 'Caiu na lava!', neve: 'Caiu no gelo!', deserto: 'Caiu nos cactos!', agua: 'Caiu na água!' }[fase.tema]);
         if (x >= fase.fim) passouBandeira();
       }
 
       function desenharChao(camX) {
-        const cor = { agua: ['#b5651d', '#2ecc40'], lava: ['#4a2c2a', '#e8590c'], neve: ['#cfe3f7', '#ffffff'] }[fase.tema];
+        const cor = { agua: ['#b5651d', '#2ecc40'], lava: ['#4a2c2a', '#e8590c'], neve: ['#cfe3f7', '#ffffff'], deserto: ['#c98d4b', '#f2cf7a'] }[fase.tema];
         fase.segs.forEach((s) => {
           let x0 = s.x0, x1 = s.x1;
           if (s.mov) { const d = s.mov.amp * Math.sin((t / s.mov.per) * 6.2832 + s.mov.ph); x0 += d; x1 += d; }
           if (x1 < camX - 20 || x0 > camX + W + 20) return;
-          if (s.tipo === 'neve') {
-            const e = estadoNeve(s, t);
-            if (e === 2) return;
-            c.fillStyle = e === 1 ? '#9ec5e8' : '#d8ecff';
-            c.fillRect(x0, s.y0, x1 - x0, 18);
-            c.fillStyle = '#ffffff'; c.fillRect(x0, s.y0 - 3, x1 - x0, 6);
-            c.strokeStyle = '#7fa6c9'; c.lineWidth = 2; c.strokeRect(x0, s.y0 - 3, x1 - x0, 21);
-            if (e === 1) { c.strokeStyle = '#3b6b99'; c.beginPath(); c.moveTo(x0 + 20, s.y0); c.lineTo(x0 + 45, s.y0 + 12); c.lineTo(x0 + 62, s.y0 + 2); c.stroke(); }
+          if (s.plat) {
+            const q = s.q;
+            if (q && q.tempo >= QUEBRA) return;
+            const treme = q && q.tempo >= 30 ? Math.sin(t * 2) * 2 : 0;
+            c.fillStyle = q ? (q.tempo >= 30 ? '#9ec5e8' : '#d8ecff') : '#6b4038';
+            c.beginPath(); c.moveTo(x0, s.y0 + treme); c.lineTo(x1, s.y1 + treme); c.lineTo(x1, s.y1 + 16 + treme); c.lineTo(x0, s.y0 + 16 + treme); c.closePath(); c.fill();
+            c.strokeStyle = q ? '#ffffff' : '#e8590c'; c.lineWidth = 6; c.lineCap = 'round';
+            c.beginPath(); c.moveTo(x0, s.y0 + 2 + treme); c.lineTo(x1, s.y1 + 2 + treme); c.stroke();
+            if (q && q.tempo >= 30) { c.strokeStyle = '#2f5f8f'; c.lineWidth = 2; c.beginPath(); c.moveTo(x0 + 20, s.y0 + 3); c.lineTo(x0 + 34, s.y0 + 13); c.lineTo(x0 + 52, s.y0 + 5); c.lineTo(x0 + 66, s.y0 + 15); c.stroke(); }
             return;
           }
-          if (s.tipo === 'ponte' || s.mov) {
+          if (s.mov) {
             c.fillStyle = '#8a5a2b'; c.fillRect(x0, s.y0, x1 - x0, 14);
             c.strokeStyle = '#4e2f12'; c.lineWidth = 1.5;
             for (let px = x0; px < x1; px += 14) { c.beginPath(); c.moveTo(px, s.y0); c.lineTo(px, s.y0 + 14); c.stroke(); }
@@ -306,7 +318,7 @@
         });
       }
       function desenharLiquido(camX) {
-        c.fillStyle = { agua: '#2e86de', lava: '#ff4d0a', neve: '#0f2742' }[fase.tema];
+        c.fillStyle = { agua: '#2e86de', lava: '#ff4d0a', neve: '#0f2742', deserto: '#a86f32' }[fase.tema];
         c.fillRect(camX, LIQ, W, H - LIQ);
         c.strokeStyle = fase.tema === 'lava' ? '#ffd23a' : 'rgba(255,255,255,0.55)';
         c.lineWidth = 3;
@@ -317,18 +329,33 @@
         }
         c.stroke();
       }
+      function cacto(cx, topo, l) {
+        c.strokeStyle = '#1e8449'; c.lineCap = 'round'; c.lineWidth = l;
+        c.beginPath(); c.moveTo(cx, H); c.lineTo(cx, topo + l / 2); c.stroke();
+        c.lineWidth = l * 0.55;
+        c.beginPath(); c.moveTo(cx, topo + 48); c.lineTo(cx - l, topo + 48); c.lineTo(cx - l, topo + 26); c.stroke();
+        c.beginPath(); c.moveTo(cx, topo + 62); c.lineTo(cx + l, topo + 62); c.lineTo(cx + l, topo + 40); c.stroke();
+        c.strokeStyle = '#f7f9d0'; c.lineWidth = 1;
+        for (let py = topo + 8; py < H; py += 11) { c.beginPath(); c.moveTo(cx - l / 2 - 3, py - 3); c.lineTo(cx - l / 2 + 3, py); c.moveTo(cx + l / 2 + 3, py - 3); c.lineTo(cx + l / 2 - 3, py); c.stroke(); }
+      }
       function desenharPerigos(camX) {
         fase.perigos.forEach((p) => {
-          const q = posPerigo(p, t);
-          if (!q || q[0] < camX - 30 || q[0] > camX + W + 30) return;
-          if (p.tipo === 'agua') {
-            c.fillStyle = '#ff8c42';
-            c.beginPath(); c.ellipse(q[0], q[1], 14, 8, 0, 0, Math.PI * 2); c.fill();
-            c.beginPath(); c.moveTo(q[0] - 12, q[1]); c.lineTo(q[0] - 24, q[1] - 8); c.lineTo(q[0] - 24, q[1] + 8); c.closePath(); c.fill();
-            c.fillStyle = '#ffffff'; c.beginPath(); c.arc(q[0] + 6, q[1] - 2, 2.5, 0, Math.PI * 2); c.fill();
-          } else {
-            c.fillStyle = '#ff3d00'; c.beginPath(); c.arc(q[0], q[1], 11, 0, Math.PI * 2); c.fill();
-            c.fillStyle = '#ffd23a'; c.beginPath(); c.arc(q[0], q[1], 6, 0, Math.PI * 2); c.fill();
+          if (p.x < camX - 100 || p.x > camX + W + 100) return;
+          if (p.tipo === 'cacto') {
+            cacto(p.x - 52, 245, 11); cacto(p.x + 52, 240, 11); cacto(p.x, CACTO, 18);
+            return;
+          }
+          const e = estadoJato(p, t), lava = fase.tema === 'lava';
+          const fora = lava ? '#ff4d0a' : '#3fa0ef', dentro = lava ? '#ffd23a' : '#dff3ff';
+          if (e === 1) {
+            c.fillStyle = dentro;
+            for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(p.x - 20 + i * 10, LIQ - ((t * 2 + i * 13) % 30), 4, 0, Math.PI * 2); c.fill(); }
+          }
+          if (e === 2) {
+            c.fillStyle = fora; c.fillRect(p.x - 14, 100, 28, H - 100);
+            c.fillStyle = dentro; c.fillRect(p.x - 5, 108, 10, H - 108);
+            c.fillStyle = fora;
+            for (let i = -1; i <= 1; i++) { c.beginPath(); c.arc(p.x + i * 14, 102 + Math.sin(t * 0.4 + i) * 6, 11, 0, Math.PI * 2); c.fill(); }
           }
         });
       }
