@@ -12,5 +12,5 @@ window.JOGOS.estante = function (el) {
 // Liga a estante do segundo andar da cabana ao livro
 window.addEventListener('load', () => {
   NOMES.estante = 'Estante de livros';
-  ALVOS.sotao.unshift({ jogo: 'estante', ponto: [330, 620], x: 30, y: 185, l: 240, a: 540 });
+  ALVOS.sotao.unshift({ jogo: 'estante', ponto: [240, 615], x: 29, y: 162, l: 254, a: 455 });
 });
