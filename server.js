@@ -26,9 +26,9 @@ const SALAS = {
     spawn: [655, 300]
   },
   onca: {
-    poligono: [[40, 337], [750, 337], [750, 527], [40, 527]],
-    centro: [400, 430],
-    spawn: [448, 450]
+    poligono: [[115, 440], [215, 370], [300, 345], [750, 345], [760, 600], [115, 600]],
+    centro: [448, 520],
+    spawn: [448, 520]
   }
 };
 
@@ -85,14 +85,14 @@ SALAS.casa = {
 const PORTAS = {
   vila: {
     rosa: { ponto: [195, 715], destino: { sala: 'rosa', x: 655, y: 300 } },
-    onca: { ponto: [460, 705], destino: { sala: 'onca', x: 448, y: 450 } },
+    onca: { ponto: [460, 705], destino: { sala: 'onca', x: 448, y: 520 } },
     direita: { ponto: [845, 900], destino: { sala: 'vila2', x: 70, y: 900 } }
   },
   vila2: {
     esquerda: { ponto: [45, 900], destino: { sala: 'vila', x: 820, y: 900 } }
   },
   rosa: { sair: { ponto: [655, 258], destino: { sala: 'vila', x: 195, y: 725 } } },
-  onca: { sair: { ponto: [738, 348], destino: { sala: 'vila', x: 460, y: 715 } } }
+  onca: { sair: { ponto: [735, 500], destino: { sala: 'vila', x: 460, y: 715 } } }
 };
 PORTAS.vila2.pesca = { ponto: [470, 695], destino: { sala: 'pesca', x: 240, y: 600 } };
 PORTAS.pesca = { sair: { ponto: [240, 655], destino: { sala: 'vila2', x: 470, y: 720 } } };
@@ -109,7 +109,7 @@ PORTAS.lojax = { sair: { ponto: [362, 238], destino: { sala: 'vila2', x: 718, y:
 PORTAS.casa = { sair: { ponto: [402, 660], destino: { sala: '@voltar' } } };
 
 // Móveis onde o personagem não pode pisar: [x1, y1, x2, y2]
-SALAS.onca.obst = [[80, 350, 245, 470], [635, 362, 750, 470]];
+SALAS.onca.obst = [[330, 360, 570, 445], [620, 345, 790, 435], [115, 505, 270, 600], [665, 505, 760, 600]];
 SALAS.petshop.obst = [[40, 346, 186, 567], [750, 376, 900, 485], [770, 507, 870, 616]];
 SALAS.lojax.obst = [[375, 219, 510, 319], [556, 248, 680, 327], [710, 172, 780, 235]];
 SALAS.vishso.obst = [[402, 215, 450, 275], [506, 290, 553, 340], [374, 292, 458, 340], [265, 377, 382, 492], [420, 412, 532, 519], [532, 359, 632, 475]];
@@ -347,7 +347,7 @@ io.on('connection', (socket) => {
   });
 
   // Mesmas regras para cada jogo online
-  ['sinuca', 'ludo'].forEach((jogo) => {
+  ['sinuca', 'ludo', 'futebol'].forEach((jogo) => {
     // Criar sala: recebe um código para passar ao amigo
     socket.on(jogo + ':criar', () => {
       sairDoJogo(socket);
