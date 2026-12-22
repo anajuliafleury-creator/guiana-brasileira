@@ -62,9 +62,9 @@ SALAS.petshop = {
 
 // Interior da loja Vish Sô (imagem reduzida para 900 x 604)
 SALAS.vishso = {
-  poligono: [[242, 196], [570, 191], [748, 206], [776, 274], [900, 274], [900, 417], [441, 587], [0, 436], [0, 293], [142, 262], [187, 249]],
-  centro: [498, 399],
-  spawn: [498, 399]
+  poligono: [[171, 192], [697, 192], [762, 218], [885, 290], [885, 323], [443, 573], [15, 417], [15, 290], [102, 243]],
+  centro: [479, 406],
+  spawn: [479, 406]
 };
 
 // Interior da loja X (imagem reduzida para 900 x 502)
@@ -102,8 +102,8 @@ PORTAS.cabana.sotao = { ponto: [420, 352], destino: { sala: 'sotao', x: 435, y: 
 PORTAS.sotao = { sair: { ponto: [435, 520], destino: { sala: 'cabana', x: 420, y: 380 } } };
 PORTAS.vila2.petshop = { ponto: [195, 715], destino: { sala: 'petshop', x: 496, y: 484 } };
 PORTAS.petshop = { sair: { ponto: [633, 295], destino: { sala: 'vila2', x: 195, y: 725 } } };
-PORTAS.vila.vishso = { ponto: [715, 725], destino: { sala: 'vishso', x: 498, y: 399 } };
-PORTAS.vishso = { sair: { ponto: [627, 215], destino: { sala: 'vila', x: 715, y: 735 } } };
+PORTAS.vila.vishso = { ponto: [715, 725], destino: { sala: 'vishso', x: 479, y: 406 } };
+PORTAS.vishso = { sair: { ponto: [631, 203], destino: { sala: 'vila', x: 715, y: 735 } } };
 PORTAS.vila2.lojax = { ponto: [718, 715], destino: { sala: 'lojax', x: 458, y: 368 } };
 PORTAS.lojax = { sair: { ponto: [362, 238], destino: { sala: 'vila2', x: 718, y: 725 } } };
 PORTAS.casa = { sair: { ponto: [402, 660], destino: { sala: '@voltar' } } };
@@ -112,7 +112,7 @@ PORTAS.casa = { sair: { ponto: [402, 660], destino: { sala: '@voltar' } } };
 SALAS.onca.obst = [[330, 360, 570, 445], [620, 345, 790, 435], [115, 505, 270, 600], [665, 505, 760, 600]];
 SALAS.petshop.obst = [[40, 346, 186, 567], [750, 376, 900, 485], [770, 507, 870, 616]];
 SALAS.lojax.obst = [[375, 219, 510, 319], [556, 248, 680, 327], [710, 172, 780, 235]];
-SALAS.vishso.obst = [[402, 215, 450, 275], [506, 290, 553, 340], [374, 292, 458, 340], [265, 377, 382, 492], [420, 412, 532, 519], [532, 359, 632, 475]];
+SALAS.vishso.obst = [[87, 196, 240, 254], [229, 269, 403, 312], [319, 305, 439, 348], [374, 363, 454, 392], [51, 341, 236, 428], [269, 472, 381, 519], [417, 508, 526, 552], [537, 457, 624, 504], [399, 225, 443, 269], [508, 330, 552, 370], [555, 305, 708, 359], [726, 319, 849, 367], [653, 370, 751, 399], [755, 196, 856, 258]];
 
 function dentro(x, y, poly) {
   let d = false;
