@@ -1,37 +1,38 @@
 // Questionário do mapa da cabana: 30 pegadinhas; errou, espera 5 minutos e volta para a primeira
 (function () {
-  // Em cada linha: pergunta, resposta certa, três erradas
+  // n = número, p = pergunta, o = respostas, c = posição da certa (0 a 3)
+  // segredo = a resposta está escondida na própria pergunta
   const P = [
-    ['Quantos meses do ano têm 28 dias?', 'Todos os 12', 'Só 1', '2', '6'],
-    ['Um galo bota um ovo no alto do telhado. Para que lado o ovo cai?', 'Galo não bota ovo', 'Para a direita', 'Para a esquerda', 'Fica no telhado'],
-    ['Quantos animais de cada espécie Moisés levou na arca?', 'Nenhum', '2', '1', '7'],
-    ['O que pesa mais: 1 kg de ferro ou 1 kg de penas?', 'Pesam igual', 'O ferro', 'As penas', 'Depende do vento'],
-    ['Numa corrida, você passa o segundo colocado. Em que lugar fica?', 'Segundo', 'Primeiro', 'Terceiro', 'Último'],
-    ['A mãe de Maria tem 5 filhas: Lalá, Lelé, Lili, Loló e...?', 'Maria', 'Lulu', 'Luana', 'Lola'],
-    ['Qual é a cor do cavalo branco de Napoleão?', 'Branco', 'Preto', 'Marrom', 'Dourado'],
-    ['Há 3 maçãs e você pega 2. Com quantas você fica?', '2', '1', '3', '5'],
-    ['Um avião cai na fronteira. Onde enterram os sobreviventes?', 'Não se enterram', 'No Brasil', 'Na Guiana', 'Na fronteira'],
-    ['O que fica maior quanto mais se tira dele?', 'O buraco', 'O bolo', 'A sombra', 'O balde'],
-    ['Quantas vezes dá para tirar 5 de 25?', 'Uma vez', '5 vezes', '4 vezes', 'Nenhuma'],
-    ['Quanto é a metade de dois, mais dois?', '3', '2', '4', '1'],
-    ['Com um só fósforo num quarto escuro, o que você acende primeiro?', 'O fósforo', 'A vela', 'O lampião', 'A lareira'],
-    ['O que está sempre para chegar, mas nunca chega?', 'O amanhã', 'O ônibus', 'O verão', 'A noite'],
-    ['Qual destas palavras tem três letras?', 'Sim', 'Três', 'Quatro', 'Cinco'],
-    ['Um trem elétrico vai para o norte. Para onde vai a fumaça?', 'Não há fumaça', 'Para o sul', 'Para o norte', 'Para cima'],
-    ['O que tem dentes, mas não morde?', 'O pente', 'O tubarão', 'O cachorro', 'O jacaré'],
-    ['Quantos lados tem um círculo?', '2: dentro e fora', 'Nenhum dos dois', '1: a frente', '360 lados'],
-    ['Há 10 velas acesas e você apaga 3. Quantas velas sobram no fim?', '3', '7', '10', '0'],
-    ['O pai de João tem 3 filhos: Huguinho, Zezinho e...?', 'João', 'Luisinho', 'Joãozão', 'Pedrinho'],
-    ['Divida 30 por meio e some 10. Quanto dá?', '70', '25', '40', '15'],
-    ['Quantas vezes o algarismo 9 aparece de 1 a 100?', '20', '10', '11', '19'],
-    ['O que anda com os pés na cabeça?', 'O piolho', 'O acrobata', 'O morcego', 'O sapato'],
-    ['Em que mês as pessoas dormem menos?', 'Fevereiro', 'Janeiro', 'Junho', 'Dezembro'],
-    ['Dois pais e dois filhos pescam um peixe cada, mas são só 3 peixes. Por quê?', 'São avô, pai e filho', 'Um peixe fugiu', 'Um comeu o peixe', 'Um não sabe contar'],
-    ['O que é seu, mas os outros usam mais do que você?', 'O seu nome', 'O seu dinheiro', 'A sua escova', 'A sua cama'],
-    ['Quanto é 8 + 8 ÷ 8?', '9', '2', '16', '1'],
-    ['São 3 comprimidos, um a cada meia hora. Em quanto tempo acabam?', '1 hora', '1 hora e meia', '3 horas', 'Meia hora'],
-    ['O que se quebra só de falar o nome?', 'O silêncio', 'O vidro', 'O gelo', 'O ovo'],
-    ['Quantas letras tem a resposta certa desta pergunta?', 'Cinco', 'Quatro', 'Seis', 'Sete']
+    { n: '1', p: 'Qual o número? 16 06 68 88 ? 98', o: ['86', '87', '37', '89'], c: 1 },
+    { n: '2', p: 'Um galo bota um ovo no alto do telhado. Para que lado o ovo cai?', o: ['Esquerda', 'Direita', 'Nenhum', 'Fica no telhado'], c: 2 },
+    { n: '3', p: 'Quantos animais de cada espécie Moisés levou na arca?', o: ['2', '4', '0', '1'], c: 2 },
+    { n: '4', p: 'Quantos lados tem uma bola?', o: ['0', '1', '2', '4'], c: 2 },
+    { n: '5', p: 'Numa corrida, você passa o segundo colocado. Em que lugar fica?', o: ['Quarto', 'Terceiro', 'Segundo', 'Primeiro'], c: 2 },
+    { n: '6', p: '2 e 3', o: ['5', '23', '9', '1,5'], c: -1, segredo: 'numero' },
+    { n: '7', p: 'Capital do Brasil', o: ['Rio de Janeiro', 'São Paulo', 'Brasília', 'Salvador'], c: 2 },
+    { n: '8', p: 'Quem ficou conhecido pela frase “50 anos em 5”?', o: ['Luiz Inácio Lula da Silva', 'Dilma Rousseff', 'Jair Bolsonaro', 'Juscelino Kubitschek'], c: 3 },
+    { n: '9', p: 'Qual destas não faz parte das 7 maravilhas do mundo?', o: ['Cristo Redentor', 'Torre Eiffel', 'Taj Mahal', 'Chichén Itzá'], c: 1 },
+    { n: '10', p: 'Nome do Brasil', o: ['Brasil', 'Estados Unidos do Brasil', 'Brazil', 'República Federativa do Brasil'], c: 3 },
+    { n: '?', p: 'Qual o número dessa questão?', o: ['9', '10', '11', '12'], c: 2 },
+    { n: '12', p: 'Qual o próximo? 2, 10, 12, 16, 17, 18, 19, ?', o: ['20', '200', '22', '26'], c: 1 },
+    { n: '13', p: 'O que é um parlamento?', o: ['Corujas', 'Pessoas', 'Ratos', 'Vacas'], c: 0 },
+    { n: '14', p: 'Qual o mais velho?', o: ['Água-viva', 'Dinossauro', 'Tubarão', 'Felipe Neto'], c: 0 },
+    { n: '15', p: 'AMOR', o: ['1-13-15-18', '2-13-15-18', '1-2-3-4', '1-13-18-19'], c: 0 },
+    { n: '16', p: 'Qual a cor do cavalo branco de Napoleão?', o: ['Branco', 'Marrom', 'Rosa', 'Preto'], c: 0 },
+    { n: '17', p: 'A Terra é', o: ['Redonda', 'Plana', 'Quadrada', 'Retangular'], c: 0 },
+    { n: '18', p: 'A África é um', o: ['Continente', 'País', 'Cidade', 'Estado'], c: 0 },
+    { n: '18', p: 'Qual o reflexo do amarelo?', o: ['Branco', 'Preto', 'Roxo', 'Laranja'], c: 2 },
+    { n: '20', p: 'Quais as cores primárias?', o: ['Azul, verde, rosa', 'Vermelho, azul, amarelo', 'Vermelho, preto, branco', 'Preto, branco, azul'], c: 1 },
+    { n: '21', p: 'Dos números das questões, qual deles repetiu?', o: ['12', '17', '18', '11'], c: 2 },
+    { n: '22', p: 'Maior país da América Latina', o: ['Chile', 'México', 'África', 'Brasil'], c: 3 },
+    { n: '23', p: 'Qual é o time de futebol com o maior número de torcedores?', o: ['Palmeiras', 'Botafogo', 'Flamengo', 'Goiás'], c: 2 },
+    { n: '24', p: 'Qual a capital de São Paulo?', o: ['São Paulo', 'Rio de Janeiro', 'Paulista', 'Angra dos Reis'], c: 0 },
+    { n: '25', p: 'Que dia é o Natal?', o: ['24', '25', '26', '31'], c: 1 },
+    { n: '26', p: 'Qual a moeda do Brasil?', o: ['Ouro', 'Euro', 'Dólar', 'Real'], c: 3 },
+    { n: '27', p: 'Que língua os países lusófonos falam?', o: ['Inglês', 'Francês', 'Espanhol', 'Português'], c: 3 },
+    { n: '28', p: 'Levando em consideração todos os meses do ano, qual tem 28 dias?', o: ['Fevereiro', 'Março', 'Dezembro', 'Janeiro'], c: -1, segredo: 'todos' },
+    { n: '29', p: 'Mario dirige uma van e busca seus 3 filhos. Qual o nome do motorista?', o: ['Lucas', 'Mateus', 'Silvio', 'Mario'], c: 3 },
+    { n: '30', p: 'Quantos países falam português?', o: ['6', '7', '8', '9'], c: 3 }
   ];
   const ESPERA = 5 * 60 * 1000;
   const memoria = {};
@@ -41,8 +42,9 @@
   window.JOGOS.quiz = function (el) {
     document.getElementById('jtitulo').textContent = 'O mapa do gênio';
     const caixa = document.createElement('div');
-    caixa.style.cssText = 'text-align:center;padding:16px;background:#f3e2bd;color:#3b2410;border-radius:12px';
+    caixa.style.cssText = 'text-align:center;box-sizing:border-box;width:100%;max-width:900px;min-height:80vh;margin:0 auto;display:flex;flex-direction:column;justify-content:center;padding:24px;background:#f3e2bd;color:#3b2410;border-radius:12px';
     el.appendChild(caixa);
+    el.parentElement.style.maxWidth = '900px';
     let relogio = null;
     function texto(t, tam) {
       const p = document.createElement('p');
@@ -54,7 +56,7 @@
     function botao(t, acao) {
       const b = document.createElement('button');
       b.textContent = t;
-      b.style.cssText = 'display:block;width:100%;margin:8px 0;padding:12px;font-size:16px;border:0;border-radius:8px;background:#6b4424;color:#fff;cursor:pointer';
+      b.style.cssText = 'display:block;width:100%;margin:9px 0;padding:18px;font-size:24px;border:0;border-radius:8px;background:#6b4424;color:#fff;cursor:pointer';
       b.onclick = acao;
       caixa.appendChild(b);
     }
@@ -63,8 +65,8 @@
       caixa.innerHTML = '';
       const falta = ler('quizLiberaEm') - Date.now();
       if (falta > 0) {
-        texto('Resposta errada!', 22);
-        const p = texto('', 18);
+        texto('Resposta errada!', 34);
+        const p = texto('', 28);
         const contar = () => {
           const s = Math.ceil((ler('quizLiberaEm') - Date.now()) / 1000);
           if (s <= 0) return mostrar();
@@ -74,25 +76,38 @@
         contar();
         return;
       }
-      const n = ler('quizPergunta');
+      const n = ler('quizPergunta2');
       if (n >= P.length) {
         texto('Parabéns, você é um gênio!', 22);
-        texto('Você acertou as 30 perguntas.', 16);
-        botao('Jogar de novo', () => { gravar('quizPergunta', 0); mostrar(); });
+        texto('Você acertou as 30 perguntas.', 22);
+        botao('Jogar de novo', () => { gravar('quizPergunta2', 0); mostrar(); });
         return;
       }
-      texto('Pergunta ' + (n + 1) + ' de ' + P.length, 14);
-      texto(P[n][0], 19);
-      P[n].slice(1).map((r, i) => ({ r, certa: i === 0, ordem: Math.random() }))
-        .sort((a, b) => a.ordem - b.ordem)
-        .forEach((o) => botao(o.r, () => {
-          if (o.certa) gravar('quizPergunta', n + 1);
-          else { gravar('quizLiberaEm', Date.now() + ESPERA); gravar('quizPergunta', 0); }
-          mostrar();
-        }));
+      const q = P[n];
+      const responder = (certa) => {
+        if (certa) gravar('quizPergunta2', n + 1);
+        else { gravar('quizLiberaEm', Date.now() + ESPERA); gravar('quizPergunta2', 0); }
+        mostrar();
+      };
+      // Número na frente da pergunta
+      const titulo = texto('', 30);
+      const num = document.createElement('span');
+      num.textContent = q.n;
+      num.style.marginRight = '14px';
+      titulo.appendChild(num);
+      if (q.segredo === 'numero') num.onclick = () => responder(true);
+      if (q.segredo === 'todos') {
+        const partes = q.p.split('todos');
+        const palavra = document.createElement('span');
+        palavra.textContent = 'todos';
+        palavra.onclick = () => responder(true);
+        titulo.append(partes[0], palavra, partes[1]);
+      } else titulo.append(q.p);
+      titulo.style.marginBottom = '28px';
+      q.o.forEach((r, i) => botao(r, () => responder(i === q.c)));
     }
     mostrar();
-    return () => clearInterval(relogio);
+    return () => { clearInterval(relogio); el.parentElement.style.maxWidth = '420px'; };
   };
 
   // Liga o mapa da mesa (primeiro andar da cabana) ao questionário
