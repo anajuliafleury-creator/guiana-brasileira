@@ -25,7 +25,7 @@
     { n: '20', p: 'Quais as cores primárias?', o: ['Azul, verde, rosa', 'Vermelho, azul, amarelo', 'Vermelho, preto, branco', 'Preto, branco, azul'], c: 1 },
     { n: '21', p: 'Dos números das questões, qual deles repetiu?', o: ['12', '17', '18', '11'], c: 2 },
     { n: '22', p: 'Maior país da América Latina', o: ['Chile', 'México', 'África', 'Brasil'], c: 3 },
-    { n: '23', p: 'Qual é o time de futebol com o maior número de torcedores?', o: ['Palmeiras', 'Botafogo', 'Flamengo', 'Goiás'], c: 2 },
+    { n: '23', p: 'Qual é o time brasileiro com o maior número de torcedores?', o: ['Palmeiras', 'Botafogo', 'Flamengo', 'Goiás'], c: 2 },
     { n: '24', p: 'Qual a capital de São Paulo?', o: ['São Paulo', 'Rio de Janeiro', 'Paulista', 'Angra dos Reis'], c: 0 },
     { n: '25', p: 'Que dia é o Natal?', o: ['24', '25', '26', '31'], c: 1 },
     { n: '26', p: 'Qual a moeda do Brasil?', o: ['Ouro', 'Euro', 'Dólar', 'Real'], c: 3 },
@@ -93,8 +93,8 @@
       const titulo = texto('', 30);
       const num = document.createElement('span');
       num.textContent = q.n;
-      num.style.marginRight = '14px';
-      titulo.appendChild(num);
+      num.style.cssText = 'font-size:48px;font-weight:900;color:#000';
+      titulo.append(num, ' - ');
       if (q.segredo === 'numero') num.onclick = () => responder(true);
       if (q.segredo === 'todos') {
         const partes = q.p.split('todos');
