@@ -799,14 +799,18 @@
     ALVOS.petshop.unshift({ jogo: 'animais', ponto: [300, 480], x: 130, y: 177, l: 175, a: 270 });
     // Móveis da loja Vish Sô: tocar em qualquer um abre o livro de móveis
     [
-      { ponto: [215, 285], x: 85, y: 114, l: 150, a: 136 },
-      { ponto: [320, 360], x: 263, y: 406, l: 121, a: 121 },
-      { ponto: [470, 395], x: 417, y: 441, l: 117, a: 114 },
-      { ponto: [600, 340], x: 530, y: 390, l: 104, a: 119 },
-      { ponto: [470, 270], x: 399, y: 196, l: 50, a: 103 },
-      { ponto: [530, 270], x: 505, y: 260, l: 50, a: 110 },
-      { ponto: [415, 360], x: 376, y: 326, l: 78, a: 43 },
-      { ponto: [700, 300], x: 762, y: 68, l: 138, a: 195 }
+      { ponto: [254, 240], x: 81, y: 112, l: 75, a: 142 },
+      { ponto: [254, 240], x: 156, y: 145, l: 82, a: 100 },
+      { ponto: [435, 290], x: 222, y: 208, l: 186, a: 107 },
+      { ponto: [261, 377], x: 44, y: 282, l: 195, a: 152 },
+      { ponto: [406, 414], x: 260, y: 405, l: 126, a: 116 },
+      { ponto: [479, 414], x: 414, y: 439, l: 119, a: 117 },
+      { ponto: [508, 421], x: 531, y: 388, l: 105, a: 121 },
+      { ponto: [581, 392], x: 548, y: 260, l: 163, a: 103 },
+      { ponto: [766, 381], x: 722, y: 244, l: 131, a: 128 },
+      { ponto: [697, 421], x: 650, y: 345, l: 104, a: 59 },
+      { ponto: [719, 225], x: 757, y: 67, l: 91, a: 155 },
+      { ponto: [762, 276], x: 810, y: 100, l: 90, a: 164 }
     ].forEach((a) => ALVOS.vishso.unshift(Object.assign({ jogo: 'moveis' }, a)));
     // Lista de móveis que chega do servidor (de quem está na casa)
     socket.on('moveisCasa', (lista) => { window.MOVEIS_VISIVEIS = Array.isArray(lista) ? lista : []; });
