@@ -39,18 +39,18 @@ SALAS.pesca = {
   spawn: [240, 600]
 };
 
-// Interior da cabana de pesca (imagem recortada: 793 x 633)
+// Interior da cabana de pesca (imagem reduzida para 900 x 675)
 SALAS.cabana = {
-  poligono: [[230, 326], [595, 323], [635, 391], [540, 431], [540, 626], [95, 626]],
-  centro: [345, 481],
-  spawn: [555, 360]
+  poligono: [[250, 378], [680, 370], [781, 422], [773, 492], [625, 508], [625, 664], [336, 664], [312, 562], [156, 539], [242, 469]],
+  centro: [470, 480],
+  spawn: [632, 392]
 };
 
-// Segundo andar da cabana (imagem inteira: 848 x 774)
+// Segundo andar da cabana (imagem reduzida para 900 x 675)
 SALAS.sotao = {
-  poligono: [[330, 450], [770, 432], [840, 500], [840, 760], [20, 760], [150, 748], [260, 640], [300, 480]],
-  centro: [500, 620],
-  spawn: [435, 560]
+  poligono: [[290, 525], [375, 480], [450, 458], [540, 448], [655, 510], [600, 540], [600, 665], [185, 665], [170, 615]],
+  centro: [430, 610],
+  spawn: [435, 600]
 };
 
 // Interior do Pet Shop (imagem reduzida para 900 x 672)
@@ -96,10 +96,10 @@ const PORTAS = {
 };
 PORTAS.vila2.pesca = { ponto: [470, 695], destino: { sala: 'pesca', x: 240, y: 600 } };
 PORTAS.pesca = { sair: { ponto: [240, 655], destino: { sala: 'vila2', x: 470, y: 720 } } };
-PORTAS.pesca.cabana = { ponto: [480, 535], destino: { sala: 'cabana', x: 555, y: 360 } };
-PORTAS.cabana = { sair: { ponto: [555, 340], destino: { sala: 'pesca', x: 480, y: 545 } } };
-PORTAS.cabana.sotao = { ponto: [420, 352], destino: { sala: 'sotao', x: 435, y: 560 } };
-PORTAS.sotao = { sair: { ponto: [435, 520], destino: { sala: 'cabana', x: 420, y: 380 } } };
+PORTAS.pesca.cabana = { ponto: [480, 535], destino: { sala: 'cabana', x: 632, y: 392 } };
+PORTAS.cabana = { sair: { ponto: [632, 380], destino: { sala: 'pesca', x: 480, y: 545 } } };
+PORTAS.cabana.sotao = { ponto: [465, 392], destino: { sala: 'sotao', x: 435, y: 600 } };
+PORTAS.sotao = { sair: { ponto: [435, 575], destino: { sala: 'cabana', x: 465, y: 405 } } };
 PORTAS.vila2.petshop = { ponto: [195, 715], destino: { sala: 'petshop', x: 496, y: 484 } };
 PORTAS.petshop = { sair: { ponto: [633, 295], destino: { sala: 'vila2', x: 195, y: 725 } } };
 PORTAS.vila.vishso = { ponto: [715, 725], destino: { sala: 'vishso', x: 479, y: 406 } };
@@ -110,6 +110,7 @@ PORTAS.casa = { sair: { ponto: [402, 660], destino: { sala: '@voltar' } } };
 
 // Móveis onde o personagem não pode pisar: [x1, y1, x2, y2]
 SALAS.onca.obst = [[330, 360, 570, 445], [620, 345, 790, 435], [115, 505, 270, 600], [665, 505, 760, 600]];
+SALAS.sotao.obst = [[345, 485, 532, 558]];
 SALAS.petshop.obst = [[40, 346, 186, 567], [750, 376, 900, 485], [770, 507, 870, 616]];
 SALAS.lojax.obst = [[375, 219, 510, 319], [556, 248, 680, 327], [710, 172, 780, 235]];
 SALAS.vishso.obst = [[87, 196, 240, 254], [229, 269, 403, 312], [319, 305, 439, 348], [374, 363, 454, 392], [51, 341, 236, 428], [269, 472, 381, 519], [417, 508, 526, 552], [537, 457, 624, 504], [399, 225, 443, 269], [508, 330, 552, 370], [555, 305, 708, 359], [726, 319, 849, 367], [653, 370, 751, 399], [755, 196, 856, 258]];
