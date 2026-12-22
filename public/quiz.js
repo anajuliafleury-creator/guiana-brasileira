@@ -39,6 +39,54 @@
   const ler = (k) => { try { return Number(localStorage.getItem(k)) || 0; } catch (e) { return memoria[k] || 0; } };
   const gravar = (k, v) => { memoria[k] = v; try { localStorage.setItem(k, v); } catch (e) {} };
 
+  // Celular preto: prêmio que fica no lugar do botão do mapa
+  function ganharCelular() {
+    gravar('temCelular', 1);
+    if (document.getElementById('btnCelular')) return;
+    const btnMapa = document.getElementById('btnMapa');
+    const icone = document.createElement('button');
+    icone.id = 'btnCelular';
+    icone.title = 'Celular';
+    icone.style.cssText = 'position:fixed;bottom:10px;left:10px;z-index:5;width:44px;height:72px;border-radius:10px;border:3px solid #fff;background:#000;cursor:pointer;padding:0;color:#fff;font-size:20px';
+    icone.textContent = '●';
+    btnMapa.style.display = 'none';
+
+    const fundo = document.createElement('div');
+    fundo.style.cssText = 'position:fixed;inset:0;z-index:11;display:none;align-items:center;justify-content:center;background:rgba(8,16,28,0.75)';
+    const aparelho = document.createElement('div');
+    aparelho.style.cssText = 'box-sizing:border-box;width:min(90vw,320px);height:min(88vh,600px);display:flex;flex-direction:column;background:#111;border:12px solid #000;outline:2px solid #555;border-radius:36px;padding:16px;color:#fff;text-align:center;overflow:auto';
+    fundo.appendChild(aparelho);
+
+    function botao(t, acao) {
+      const b = document.createElement('button');
+      b.textContent = t;
+      b.style.cssText = 'display:block;width:100%;flex:none;margin:8px 0;padding:18px;font-size:21px;border:0;border-radius:16px;background:#2d2d2d;color:#fff;cursor:pointer';
+      b.onclick = acao;
+      aparelho.appendChild(b);
+    }
+    function tela(titulo, aviso) {
+      aparelho.innerHTML = '';
+      const h = document.createElement('h2');
+      h.textContent = titulo;
+      aparelho.appendChild(h);
+      if (aviso) {
+        const p = document.createElement('p');
+        p.textContent = aviso;
+        aparelho.appendChild(p);
+        botao('← Voltar', inicio);
+      }
+    }
+    function inicio() {
+      tela('Meu celular');
+      botao('🗺️ Mapa', () => { fundo.style.display = 'none'; btnMapa.click(); });
+      botao('💬 Mensagens', () => tela('Mensagens', 'Em breve!'));
+      botao('📰 Notícias', () => tela('Notícias', 'Nenhuma notícia por enquanto.'));
+      botao('Fechar', () => { fundo.style.display = 'none'; });
+    }
+    icone.onclick = () => { inicio(); fundo.style.display = 'flex'; };
+    document.body.append(icone, fundo);
+  }
+
   window.JOGOS.quiz = function (el) {
     document.getElementById('jtitulo').textContent = 'O mapa do gênio';
     const caixa = document.createElement('div');
@@ -80,12 +128,13 @@
       if (n >= P.length) {
         texto('Parabéns, você é um gênio!', 22);
         texto('Você acertou as 30 perguntas.', 22);
+        texto('Você ganhou um celular! Ele está no canto da tela.', 22);
         botao('Jogar de novo', () => { gravar('quizPergunta2', 0); mostrar(); });
         return;
       }
       const q = P[n];
       const responder = (certa) => {
-        if (certa) gravar('quizPergunta2', n + 1);
+        if (certa) { gravar('quizPergunta2', n + 1); if (n + 1 === P.length) ganharCelular(); }
         else { gravar('quizLiberaEm', Date.now() + ESPERA); gravar('quizPergunta2', 0); }
         mostrar();
       };
@@ -113,6 +162,7 @@
   // Liga o mapa da mesa (primeiro andar da cabana) ao questionário
   window.addEventListener('load', () => {
     NOMES.quiz = 'O mapa do gênio';
+    if (ler('temCelular') || ler('quizPergunta2') >= P.length) ganharCelular();
     ALVOS.cabana.unshift({ jogo: 'quiz', ponto: [590, 560], x: 690, y: 500, l: 140, a: 75 });
     CONTORNOS.cabana.push(['p', [[694, 533], [774, 505], [825, 535], [750, 571]]]);
   });
