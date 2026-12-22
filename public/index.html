@@ -106,8 +106,8 @@ const SALAS = {
   onca: { img: 'onca.jpg', l: 896, a: 672, corte: null }
 };
 SALAS.pesca = { img: 'file_00000000e0e881f4898b3f254a435510.png', l: 900, a: 720, corte: null, rotulo: ['↓', 240, 650, 'Vila 2'] };
-SALAS.cabana = { img: 'Interna.CABANA.jpeg', l: 793, a: 633, corte: [55, 109, 793, 633] };
-SALAS.sotao = { img: 'Segundame.CABANA.jpeg', l: 848, a: 774, corte: null };
+SALAS.cabana = { img: 'CabanaNova.jpg', l: 900, a: 675, corte: null };
+SALAS.sotao = { img: 'SotaoNovo.jpg', l: 900, a: 675, corte: null };
 SALAS.petshop = { img: 'PetShop2.png', l: 900, a: 672, corte: null };
 SALAS.vishso = { img: 'VishSo2.jpg', l: 900, a: 604, corte: null };
 SALAS.lojax = { img: 'interna.X.jpeg', l: 900, a: 502, corte: null };
@@ -144,8 +144,8 @@ const ALVOS = {
 // Caminho do meio da segunda vila leva ao lago; a faixa de baixo do lago volta
 ALVOS.vila2.unshift({ porta: 'pesca', x: 340, y: 290, l: 260, a: 310, semContorno: true }, { porta: 'pesca', x: 424, y: 596, l: 92, a: 84 });
 ALVOS.pesca = [{ porta: 'cabana', x: 490, y: 290, l: 80, a: 100 }, { porta: 'sair', x: 194, y: 624, l: 92, a: 90 }];
-ALVOS.cabana = [{ porta: 'sotao', x: 385, y: 145, l: 75, a: 180 }, { porta: 'sair', x: 525, y: 203, l: 68, a: 110 }];
-ALVOS.sotao = [{ porta: 'sair', x: 370, y: 395, l: 130, a: 95 }];
+ALVOS.cabana = [{ porta: 'sotao', x: 434, y: 143, l: 84, a: 238 }, { porta: 'sair', x: 584, y: 203, l: 97, a: 149 }];
+ALVOS.sotao = [{ porta: 'sair', x: 341, y: 468, l: 193, a: 92 }];
 ALVOS.petshop = [{ porta: 'sair', x: 589, y: 105, l: 90, a: 152 }];
 ALVOS.vishso = [{ porta: 'sair', x: 586, y: 70, l: 91, a: 123 }];
 ALVOS.lojax = [{ porta: 'sair', x: 340, y: 47, l: 210, a: 190 }];
@@ -340,7 +340,7 @@ function desenharJogador(j) {
 }
 
 // Profundidade: quanto mais para a frente (embaixo) na cena, um pouco maior o personagem
-const PROF = { vila: [690, 1150], vila2: [690, 1000], rosa: [240, 800], onca: [340, 600], pesca: [310, 660], cabana: [320, 626], sotao: [440, 760], petshop: [264, 672], vishso: [191, 587], lojax: [229, 383], casa: [621, 752] };
+const PROF = { vila: [690, 1150], vila2: [690, 1000], rosa: [240, 800], onca: [340, 600], pesca: [310, 660], cabana: [367, 664], sotao: [448, 665], petshop: [264, 672], vishso: [191, 587], lojax: [229, 383], casa: [621, 752] };
 function escalaProf(y) {
   const p = PROF[sala] || [0, 1];
   const t = Math.max(0, Math.min(1, (y - p[0]) / (p[1] - p[0])));
@@ -856,10 +856,10 @@ const CONTORNOS = {
     ['p', [[418, 305], [455, 305], [462, 365], [462, 425], [412, 425], [412, 365]]]
   ],
   cabana: [
-    ['p', [[392, 150], [452, 150], [458, 322], [388, 322]]],
-    ['p', [[526, 204], [592, 204], [592, 314], [526, 314]]]
+    ['p', [[457, 143], [517, 143], [497, 381], [434, 373]]],
+    ['p', [[587, 203], [680, 203], [680, 352], [584, 352]]]
   ],
-  sotao: [['e', 435, 442, 58, 40]],
+  sotao: [['p', [[341, 543], [416, 480], [534, 488], [494, 559]]], ['p', [[29, 181], [98, 162], [272, 211], [283, 522], [137, 617], [80, 609]]]],
   casa: [['p', [[560, 80], [650, 80], [650, 230], [560, 230]]]]
 };
 
