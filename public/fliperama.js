@@ -10,8 +10,11 @@
     c.style.cssText = 'display:block;margin:0 auto;border-radius:10px;max-width:92vw;max-height:62vh;touch-action:none';
     return c;
   }
-  NOMES.tetris = 'Tetris';
-  NOMES.futebol = 'Futebol de mesa';
+  // NOMES só existe depois que a página carrega
+  window.addEventListener('load', () => {
+    NOMES.tetris = 'Tetris';
+    NOMES.futebol = 'Futebol de mesa';
+  });
 
   window.JOGOS.tetris = function (el) {
     const C = 10, L = 18, T = 24, LIMITE = 3; // as 3 fileiras de cima ficam acima da linha
