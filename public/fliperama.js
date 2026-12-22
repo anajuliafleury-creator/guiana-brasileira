@@ -20,7 +20,7 @@
     const C = 10, L = 18, T = 24, LIMITE = 3; // as 3 fileiras de cima ficam acima da linha
     const PECAS = [['1111'], ['11', '11'], ['010', '111'], ['100', '111'], ['001', '111'], ['110', '011'], ['011', '110']];
     const CORES = ['#48dbfb', '#f1c40f', '#a55eea', '#2e86de', '#e67e22', '#e74c3c', '#2ecc71'];
-    let mesa, p, timer, ganhas, fim;
+    let mesa, p, timer, ganhas, fim, acum = 0, antes = 0;
     el.style.cssText = 'text-align:center';
     const info = linha(''), c = tela(C * T, L * T), g = c.getContext('2d'), barra = document.createElement('div');
     const bate = (f, px, py) => f.some((r, j) => r.some((v, i) => v && (px + i < 0 || px + i >= C || py + j >= L || mesa[py + j][px + i])));
@@ -33,12 +33,13 @@
       g.fillStyle = '#141428'; g.fillRect(0, 0, C * T, L * T);
       const q = (x, y, cor) => { g.fillStyle = cor; g.fillRect(x * T + 1, y * T + 1, T - 2, T - 2); };
       mesa.forEach((r, y) => r.forEach((cor, x) => cor && q(x, y, cor)));
-      p.f.forEach((r, j) => r.forEach((v, i) => v && q(p.x + i, p.y + j, p.cor)));
+      const frac = !fim && !bate(p.f, p.x, p.y + 1) ? Math.min(1, acum / 600) : 0;
+      p.f.forEach((r, j) => r.forEach((v, i) => v && q(p.x + i, p.y + j + frac, p.cor)));
       g.fillStyle = '#ff4757'; g.fillRect(0, LIMITE * T - 2, C * T, 3);
       info.textContent = 'Moedas ganhas: ' + ganhas;
     }
     function acabar() {
-      fim = true; clearInterval(timer);
+      fim = true; cancelAnimationFrame(timer); soltar();
       telaFim(el, false, 'As peças passaram da linha. Moedas ganhas: ' + ganhas, comecar);
     }
     function fixar() {
@@ -55,7 +56,27 @@
       passou = mesa.slice(0, LIMITE).some((r) => r.some(Boolean));
       if (passou) acabar(); else nova();
     }
-    function descer() { if (fim) return; if (bate(p.f, p.x, p.y + 1)) fixar(); else p.y++; desenhar(); }
+    function descer() { if (fim) return; acum = 0; if (bate(p.f, p.x, p.y + 1)) fixar(); else p.y++; desenhar(); }
+    function laco(t) {
+      acum += antes ? Math.min(50, t - antes) : 0; antes = t;
+      if (acum >= 600) descer(); else desenhar();
+      if (!fim) timer = requestAnimationFrame(laco);
+    }
+    // Segurar o botão repete o movimento
+    let rep = 0;
+    function soltar() { clearTimeout(rep); }
+    function segurar(texto, f) {
+      const b = btn(texto, null);
+      b.style.cssText += ';padding:18px 24px;font-size:24px;user-select:none;touch-action:none';
+      b.onpointerdown = (e) => {
+        e.preventDefault(); soltar(); f();
+        const de_novo = (ms) => { rep = setTimeout(() => { f(); de_novo(70); }, ms); };
+        if (f !== girar) de_novo(180);
+      };
+      b.onpointerup = b.onpointerleave = b.onpointercancel = soltar;
+      b.oncontextmenu = (e) => e.preventDefault();
+      return b;
+    }
     function lado(d) { if (!fim && !bate(p.f, p.x + d, p.y)) { p.x += d; desenhar(); } }
     function girar() {
       if (fim) return;
@@ -65,18 +86,18 @@
     }
     function comecar() {
       mesa = Array.from({ length: L }, () => Array(C).fill(0));
-      ganhas = 0; fim = false; clearInterval(timer);
-      nova(); desenhar(); timer = setInterval(descer, 600);
+      ganhas = 0; fim = false; cancelAnimationFrame(timer); acum = 0; antes = 0;
+      nova(); desenhar(); timer = requestAnimationFrame(laco);
     }
     const tecla = (e) => {
       const a = { ArrowLeft: () => lado(-1), ArrowRight: () => lado(1), ArrowUp: girar, ArrowDown: descer }[e.key];
       if (a) { e.preventDefault(); a(); }
     };
     document.addEventListener('keydown', tecla);
-    barra.append(btn('◀', () => lado(-1)), btn('⟳', girar), btn('▼', descer), btn('▶', () => lado(1)));
+    barra.append(segurar('◀', () => lado(-1)), segurar('⟳', girar), segurar('▼', descer), segurar('▶', () => lado(1)));
     el.append(info, c, barra);
     comecar();
-    return () => { clearInterval(timer); document.removeEventListener('keydown', tecla); };
+    return () => { fim = true; soltar(); cancelAnimationFrame(timer); document.removeEventListener('keydown', tecla); };
   };
 
   window.JOGOS.futebol = function (el) {
