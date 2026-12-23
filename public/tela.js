@@ -10,11 +10,15 @@ document.head.appendChild(estiloTela);
 
 // TAMANHO DO BONECO em cada ambiente (maior número = boneco maior)
 const TAMANHO = {
-  vila: 1.1, vila2: 1.1, rosa: 1.1, onca: 1.5, pesca: 0.9, cabana: 1.1,
-  sotao: 1.4, petshop: 1.2, vishso: 1.1, lojax: 1.3, casa: 1.2
+  vila: 1.1, vila2: 1.1, rosa: 1.1, onca: 1.2, pesca: 1.1, cabana: 1.1,
+  sotao: 1.4, petshop: 1.4, vishso: 1.1, lojax: 1.3, casa: 1.2
 };
 const escalaOriginal = escalaProf;
-escalaProf = function (y) { return escalaOriginal(y) * (TAMANHO[sala] || 1); };
+escalaProf = function (y) {
+  const sala_ = SALAS[sala];
+  const secreta = sala_ && /salasecreta/i.test(sala_.img);
+  return escalaOriginal(y) * (secreta ? 0.7 : (TAMANHO[sala] || 1));
+};
 
 // A imagem preenche a tela e a "câmera" segue o seu boneco
 function ajustarTela() {
