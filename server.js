@@ -115,6 +115,16 @@ SALAS.petshop.obst = [[40, 346, 186, 567], [750, 376, 900, 485], [770, 507, 870,
 SALAS.lojax.obst = [[375, 219, 510, 319], [556, 248, 680, 327], [710, 172, 780, 235]];
 SALAS.vishso.obst = [[87, 196, 240, 254], [229, 269, 403, 312], [319, 305, 439, 348], [374, 363, 454, 392], [51, 341, 236, 428], [269, 472, 381, 519], [417, 508, 526, 552], [537, 457, 624, 504], [399, 225, 443, 269], [508, 330, 552, 370], [555, 305, 708, 359], [726, 319, 849, 367], [653, 370, 751, 399], [755, 196, 856, 258]];
 
+// Sala secreta, atrás da pintura da Vish Sô (imagem reduzida para 900 x 506)
+SALAS.secreta = {
+  poligono: [[258, 236], [642, 236], [655, 330], [800, 420], [800, 506], [175, 506], [165, 400], [265, 320]],
+  centro: [290, 460],
+  spawn: [450, 250],
+  obst: [[325, 265, 586, 442]]
+};
+PORTAS.vishso.quadro = { precisaCelular: true, direto: true, destino: { sala: 'secreta', x: 450, y: 250 } };
+PORTAS.secreta = { sair: { direto: true, destino: { sala: 'vishso', x: 465, y: 205 } } };
+
 function dentro(x, y, poly) {
   let d = false;
   for (let i = 0, k = poly.length - 1; i < poly.length; k = i++) {
@@ -333,8 +343,13 @@ io.on('connection', (socket) => {
     io.to(j.sala).emit('perfilAtualizado', { id: j.id, nome: j.nome, cor: j.cor, roupa: j.roupa });
   });
 
+  // O jogo avisa que este jogador já desbloqueou o celular
+  socket.on('temCelular', () => { j.celular = true; });
+
   socket.on('andarPara', (d) => {
     const porta = d.porta && (PORTAS[j.sala.split(':')[0]] || {})[d.porta];
+    if (porta && porta.precisaCelular && !j.celular) return;
+    if (porta && porta.direto) { trocarSala(j, porta.destino); return; }
     if (porta) {
       j.destinoX = porta.ponto[0];
       j.destinoY = porta.ponto[1];
