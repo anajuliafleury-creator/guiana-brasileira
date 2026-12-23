@@ -71,6 +71,21 @@
       const agora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
       criar('div', 'font-size:14px;font-weight:bold;text-shadow:0 1px 3px #000', agora, aparelho);
     }
+    // Mapa secreto do celular: outra imagem e o templo na montanha
+    function abrirMapaSecreto() {
+      const quadro = document.getElementById('mapaImg');
+      quadro.querySelector('img').src = 'MAPA2.jpg';
+      if (!document.getElementById('zonaTemplo')) {
+        const z = document.createElement('div');
+        z.id = 'zonaTemplo';
+        z.className = 'zona';
+        z.style.cssText = 'left:41%;top:1%;width:7.5%;height:9.5%';
+        criar('span', '', 'Templo', z);
+        z.onclick = () => avisar('O templo abre em breve!');
+        quadro.appendChild(z);
+      }
+      btnMapa.click();
+    }
     // Botão redondo de baixo: volta para o início ou guarda o celular
     function botaoInicio(acao) {
       const b = criar('button', 'flex:none;width:52px;height:52px;margin:auto auto 0;border-radius:50%;border:3px solid #fff;background:rgba(0,0,0,0.6);cursor:pointer', '', aparelho);
@@ -87,8 +102,8 @@
         criar('div', 'font-size:13px;font-weight:bold;text-shadow:0 1px 3px #000', nome, b);
         b.onclick = acao;
       };
-      app('🗺️', 'Mapa', '#2e86de', () => { fundo.style.display = 'none'; btnMapa.click(); });
-      app('💬', 'Mensagens', '#27ae60', () => tela('Mensagens', 'Em breve!'));
+      app('🗺️', 'Mapa', '#2e86de', () => { fundo.style.display = 'none'; abrirMapaSecreto(); });
+      app('💬', 'Mensagens', '#27ae60', () => tela('Mensagens', 'AGÊNCIA:\nBem-vindo\nVá para a sala central do agente'));
       app('📰', 'Notícias', '#c0392b', () => tela('Notícias', 'Nenhuma notícia por enquanto.'));
       botaoInicio(() => { fundo.style.display = 'none'; });
     }
@@ -97,7 +112,7 @@
       barra();
       const c = criar('div', 'margin-top:20px;padding:14px;border-radius:16px;background:rgba(0,0,0,0.82)', '', aparelho);
       criar('h2', 'margin:4px 0', titulo, c);
-      criar('p', '', aviso, c);
+      criar('p', 'white-space:pre-line', aviso, c);
       botaoInicio(inicio);
     }
     icone.onclick = () => { inicio(); fundo.style.display = 'flex'; };
